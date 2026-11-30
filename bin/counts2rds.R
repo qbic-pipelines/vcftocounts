@@ -1,26 +1,20 @@
 #!/usr/bin/env Rscript
-## counts2rds.R -- merge vcf2counts per-sample CSVs into the objects the compareDiversity
-## analysis reads, i.e. what its own `prepare` step writes
-## (compareDiversity R/steps.R::step_prepare, R/hill_calculations.R::prepare_null):
+## counts2rds.R -- merge per-sample vcf2counts CSVs into what compareDiversity's own
+## prepare step writes (R/steps.R::step_prepare, R/hill_calculations.R::prepare_null):
 ##
-##   null.rds      prepared null: integer 0/1/2 call matrix plus the variant/sample index
-##   variants.rds  id, chr, pos of every variant, in the null's variant order (plan, regions)
-##   info.rds      samples, code-to-description maps, pipelines, row and variant counts
-##   q2.rds        call-pattern codes for the analysis' --fastQ2 path (q = 2 only). Written
-##                 unless the number of call patterns exceeds 1e8, which is the same limit
-##                 step_prepare applies; above it --fastQ2 cannot be used at all.
-##   dropped.csv   one row per sample left out of the null, with the reason. Always written,
-##                 header only when nothing was dropped.
+##   null.rds      0/1/2 call matrix + variant/sample index
+##   variants.rds  id, chr, pos, in the null's variant order (plan, regions)
+##   info.rds      samples, desc maps, pipelines, row and variant counts. No paths: they
+##                 differ every run and nothing here reads them.
+##   q2.rds        call-pattern codes for --fastQ2 (q = 2). Skipped above 1e8 patterns,
+##                 where --fastQ2 is unusable anyway.
+##   dropped.csv   samples left out of the null, with reason.
 ##
-## Every file is written as <prefix>.<name> when --prefix is given, so several sample sets
-## can share one directory. The analysis reads the bare names from --prepDir, so hand it a
-## directory holding exactly one set, with the prefix stripped.
+## Files are <prefix>.<name> with --prefix. The analysis reads bare names from --prepDir,
+## so strip the prefix first.
 ##
-## Genotype coding: 0 = hom ref, 1 = het, 2 = hom alt. An uncalled genotype (variant absent
-## from the sample's CSV, or the caller left it uncalled/multi-allelic) becomes 0: the Hill
-## numbers count absence, not missing data. chrX/chrY are dropped unless --include-sex, and
-## samples without a population or superpopulation label are dropped, because they cannot
-## be grouped - the same rules the analysis' own count-directory reader applies.
+## Calls: 0 hom ref, 1 het, 2 hom alt, uncalled -> 0 (Hill counts absence, not missing).
+## chrX/chrY dropped unless --include-sex. Ungroupable samples dropped, as the analysis does.
 ##
 ## Usage:
 ##   counts2rds.R --counts counts/ --metadata 1000g.tsv --population populations.tsv \
@@ -33,10 +27,9 @@ suppressPackageStartupMessages(library(optparse))
 ## Metadata
 ## ===========================================================================
 
-## Source column -> analysis column, first match wins. This reads both an analysis-shaped
-## table and the 1000G sequence index without a flag. Only the five columns read_demo
-## produces are kept: the caller columns are derived as "everything else", so a stray
-## character column would be taken for a caller.
+## Source column -> analysis column, first match wins. Reads analysis-shaped tables and the
+## 1000G sequence index with no flag. Only read_demo's five columns are kept: callers are
+## "everything else", so a stray character column would become a caller.
 ALIASES <- list(
   sample_name = c("Run", "SAMPLE_NAME", "sample_name", "Sample", "sample"),
   population_code = c("population", "POPULATION", "population_code", "Population", "Population Code"),
@@ -48,23 +41,21 @@ ALIASES <- list(
                                    "SUPER_POPULATION_DESCRIPTION", "Super Population Description")
 )
 BLANKS <- c("", "na", "nan", "none", "null", ".")     # strings that mean "no value"
-## populations.tsv carries no superpopulation description, only the code; labelling the
-## five known codes keeps the report readable. Unknown codes stay NA and are shown as-is.
+## populations.tsv has codes only. Label the five known ones; unknown stay NA, shown as-is.
 SUPER_DESC <- c(AFR = "African", AMR = "Admixed American", EAS = "East Asian",
                 EUR = "European", SAS = "South Asian")
 
 read_table <- function(path) {
-  ## The separator is sniffed from the header: the sequence index is tab-separated,
-  ## the analysis-shaped tables and populations.tsv are not.
+  ## Separator sniffed from header: sequence index is tab-separated, the others are not.
   fread(path, sep = if (grepl("\t", readLines(path, n = 1L), fixed = TRUE)) "\t" else "auto",
         showProgress = FALSE, colClasses = "character")
 }
 
 read_demo <- function(path, lookup = NULL) {
-  ## Same five columns, and the same filling rules, as compareDiversity R/data_io.R::read_demo.
+  ## Same five columns and filling rules as R/data_io.R::read_demo.
   raw <- read_table(path)
-  ## Five columns of the file's full length: a missing source column becomes all-NA, never a
-  ## short vector that a later assignment cannot fit.
+  ## Built at full length: a missing source column becomes all-NA, not a short vector a
+  ## later assignment cannot fit.
   demo <- as.data.table(lapply(names(ALIASES), function(col) {
     hit <- intersect(ALIASES[[col]], names(raw))[1]
     if (is.na(hit)) rep(NA_character_, nrow(raw)) else as.character(raw[[hit]])
@@ -82,9 +73,9 @@ read_demo <- function(path, lookup = NULL) {
     code <- intersect(ALIASES$population_code, names(lk))[1]
     sup <- intersect(ALIASES$super_population_code, names(lk))[1]
     if (!is.na(code) && !is.na(sup)) {
-      ## Columns are pulled by [[, never selected by name inside i: a header like
-      ## "Population Code" is parsed as an expression there and comes back as a logical.
-      ## One row per code (the file lists a code per phase), matched, not joined.
+      ## Pull columns with [[' at top level, never by name inside i: a header like
+      ## "Population Code" parses as an expression there and returns a logical.
+      ## One row per code (listed per phase), matched not joined.
       ok <- !is.na(lk[[code]]) & !lk[[code]] %in% BLANKS & !is.na(lk[[sup]])
       ref <- data.table(population_code = as.character(lk[[code]][ok]), super = as.character(lk[[sup]][ok]))
       ref <- ref[!duplicated(population_code)]
@@ -95,8 +86,7 @@ read_demo <- function(path, lookup = NULL) {
       }
     }
   }
-  ## A population's superpopulation and descriptions are only carried on some rows of the
-  ## demographics file; fill them from the siblings that have them.
+  ## Superpopulation and descriptions sit on some rows only; fill from siblings that have them.
   fill <- function(target) {
     have <- !is.na(demo[[target]])
     if (!any(!have)) return(invisible(NULL))
@@ -107,11 +97,11 @@ read_demo <- function(path, lookup = NULL) {
   }
   for (col in c("super_population_code", "super_population_description", "population_description"))
     fill(col)
-  ## Labels for the five superpopulation codes, for reports. Only fills what is still missing.
+  ## Labels for reports; fills gaps only.
   known <- SUPER_DESC[demo$super_population_code]
   fill_known <- is.na(demo$super_population_description) & !is.na(known)
   if (any(fill_known)) set(demo, which(fill_known), "super_population_description", known[fill_known])
-  ## Ungroupable samples are dropped here, as read_demo does, so the null never holds them.
+  ## Drop ungroupable samples here, as read_demo does.
   demo[!is.na(population_code) & !is.na(super_population_code)]
 }
 
@@ -123,7 +113,7 @@ read_sample <- function(path, exclude, include_sex) {
   x <- fread(path, showProgress = FALSE, colClasses = list(character = 1))
   sample_name <- sub("\\.csv$", "", basename(path))
   setnames(x, 1L, "variant_called")
-  ## vcf2counts may prefix the caller columns with "<sample>_"; the analysis wants bare names.
+  ## vcf2counts prefixes callers with "<sample>_"; the analysis wants bare names.
   pre <- paste0("^", sample_name, "_")
   setnames(x, names(x)[-1L], sub(pre, "", names(x)[-1L]))
   callers <- setdiff(setdiff(names(x), "variant_called"), exclude)
@@ -138,7 +128,7 @@ read_sample <- function(path, exclude, include_sex) {
   if (!include_sex) x <- x[!grepl("^chr[XY]:", variant_called)]
   x <- x[rowSums(x[, callers, with = FALSE]) > 0L]
   x$sample_name <- sample_name
-  ## read_counts drops these as unusable; remember what they were for dropped.csv.
+  ## read_counts drops these; record them for dropped.csv.
   attr(x, "emptied_rows") <- if (nrow(x) == 0L) "every call is 0" else NULL
   attr(x, "n_filled") <- n_filled
   x
@@ -150,21 +140,20 @@ read_counts <- function(input_dir, exclude, include_sex, threads, demo) {
     parallel::mclapply(files, read_sample, exclude, include_sex, mc.cores = threads) else
     lapply(files, read_sample, exclude, include_sex)
   names(tables) <- files   # so the drop report can name the file a sample came from
-  ## Every sample arrives with the same callers; the caller set is read off the tables.
+  ## Pipeline checks caller parity; read the set off the tables.
   callers <- setdiff(names(tables[[1L]]), c("variant_called", "sample_name"))
   n_filled <- sum(vapply(tables, attr, numeric(1), "n_filled"))
-  ## Reasons a sample cannot enter the null, captured before the rows disappear.
+  ## Capture drop reasons before the rows go.
   emptied <- sub("\\.csv$", "",
                  basename(names(tables)[vapply(tables, function(t) !is.null(attr(t, "emptied_rows")),
                                                logical(1))]))
   d <- rbindlist(tables, use.names = TRUE)
   rm(tables); invisible(gc())
-  ## Caller columns have to be integer before prepare_null indexes or maxes them.
+  ## Integer before prepare_null indexes or maxes them (fread types all-NA as logical).
   for (p in callers) set(d, j = p, value = as.integer(d[[p]]))
-  ## One variant can appear under several rsIDs; the strongest call wins. Calls are already
-  ## 0-filled, so there is no NA case to decide here.
+  ## Duplicate variant rows: strongest call wins. Calls are 0-filled, so no NA case.
   d <- d[, lapply(.SD, max), by = c("sample_name", "variant_called"), .SDcols = callers]
-  ## Ungroupable samples cannot enter the null.
+  ## Ungroupable samples cannot enter.
   ungrouped <- setdiff(unique(d$sample_name), demo$sample_name)
   d <- d[sample_name %in% demo$sample_name]
   dropped <- data.table(
@@ -177,12 +166,11 @@ read_counts <- function(input_dir, exclude, include_sex, threads, demo) {
 }
 
 ## ===========================================================================
-## Prepare (ported from compareDiversity R/hill_calculations.R, kept verbatim where
-## possible so the objects stay identical to the analysis' own prepare step)
+## Prepare -- ported from R/hill_calculations.R, kept verbatim where possible so the
+## objects match the analysis' own prepare step
 ## ===========================================================================
 
-## Code-to-label map for the report. Both the description and the code are character here
-## (read_demo stores them that way), which is what setNames needs.
+## Code-to-label map. Code and description are both character, as setNames needs.
 create_code_mapping <- function(samples, code_col, desc_col) {
   mapping <- setNames(samples[[desc_col]], samples[[code_col]])
   mapping[!duplicated(names(mapping))]
@@ -226,16 +214,15 @@ prepare_null <- function(null_data, demo) {
 
 q2_records <- function(nd) {
   pipes <- colnames(nd$M); k <- length(pipes)
-  ## Same guard as step_prepare, and in the same order: the product is computed in double
-  ## before any as.integer(), which would overflow to NA for more than a few pipelines.
+  ## Same guard and order as step_prepare: compute in double first, as.integer() overflows to NA.
   base <- max(nd$M) + 1L; npop <- nlevels(nd$sample_pop)
   if (as.numeric(base)^k * npop > 1e8) return(NULL)
   npat <- as.integer(base^k)
   pop <- as.integer(nd$sample_pop)[as.integer(nd$row_sample)]
   code <- (pop - 1L) * npat + 1L
   for (j in seq_len(k)) code <- code + nd$M[, j] * as.integer(base^(j - 1))
-  ## Within each variant, rows are ordered by superpopulation then population, so each
-  ## (variant, group) is one contiguous run for the by-variant sums.
+  ## Per variant: order by superpopulation then population, so each (variant, group) is
+  ## one contiguous run for the by-variant sums.
   pops <- levels(nd$sample_pop)
   pop_super <- nd$samples$super_population_code[match(pops, nd$samples$population_code)]
   code <- code[order(nd$row_var, match(pop_super, sort(unique(pop_super)))[pop], code,
@@ -269,7 +256,7 @@ main <- function() {
                 help = "Samples read in parallel [default %default]")
   )), positional_arguments = FALSE, convert_hyphens_to_underscores = TRUE)
 
-  ## Everything else is assumed to arrive cleaned and checked from the pipeline.
+  ## Everything else is assumed cleaned and checked by the pipeline.
   for (required in c("counts", "metadata"))
     if (is.null(opt[[required]]))
       stop("Missing required option: --", gsub("_", "-", required), call. = FALSE)
@@ -278,14 +265,11 @@ main <- function() {
 
   demo <- read_demo(opt$metadata, opt$population)
   loaded <- read_counts(opt$counts, exclude, opt$include_sex, max(1L, opt$threads), demo)
-  ## prepare_null works off factor codes; factor levels are ids only, the order comes from
-  ## (chr, pos, id). sample_name has to be a factor too: q2_records indexes sample_pop by it.
+  ## Shapes must match tidy_null's, prepare_null depends on them: levels give ids,
+  ## as.integer gives codes, row_sample levels fix each row's population. tidy_null hashes
+  ## (appearance order), base factor() sorts; that reorders samples but not variant rank,
+  ## which prepare_null derives from (chr, pos, id) itself.
   d <- loaded$data
-  ## Same shapes as the analysis' own tidy_null output, because prepare_null depends on them:
-  ## levels give the ids, as.integer gives the codes, and row_sample's levels fix which
-  ## population each row belongs to. tidy_null hashes, i.e. levels in order of appearance;
-  ## base factor() sorts, which reorders the samples but not the variant rank (prepare_null
-  ## sorts variants by chr, pos, id itself).
   d[, `:=`(variant_called = factor(variant_called), sample_name = factor(sample_name))]
 
   message("Preparing the null (sorting by variant)...")
@@ -295,22 +279,18 @@ main <- function() {
   info <- list(samples = p$nd$samples, pop_desc = p$nd$pop_desc, super_desc = p$nd$super_desc,
                pipelines = colnames(p$nd$M), null_rows = nrow(p$nd$M),
                n_variants = length(p$variant_ids), nullCSV = NA_character_,
-               countDirs = normalizePath(opt$counts), excludeCallers = exclude,
-               includeSex = opt$include_sex, demoInfo = normalizePath(opt$metadata))
+               excludeCallers = exclude, includeSex = opt$include_sex)
   variants <- data.table(id = p$variant_ids, chr = p$nd$variant_chr,
                          pos = as.numeric(sub("^[^:]*:([0-9]+).*", "\\1", p$variant_ids)))
-  ## With --prefix every file is named <prefix>.<name>, so several sample sets can share
-  ## one directory. The analysis expects the bare names in --prepDir.
+  ## <prefix>.<name> with --prefix; the analysis expects bare names in --prepDir.
   path <- function(f) file.path(opt$out_dir, if (is.null(opt$prefix)) f else paste0(opt$prefix, ".", f))
-  ## A file that this run does not produce must not survive from an earlier one: the
-  ## analysis prefers q2.rds when it exists, so a stale copy would silently win.
+  ## Never leave a file this run did not produce: the analysis prefers q2.rds when present.
   drop_stale <- function(f) if (file.exists(f)) file.remove(f)
   saveRDS(p$nd, path("null.rds"), compress = FALSE)      # shard workers read it whole
   saveRDS(variants, path("variants.rds"), compress = FALSE)
   saveRDS(info, path("info.rds"))
-  ## Always written: --fastQ2 is the cheap shard path, and the analysis would rebuild it from
-  ## the null anyway. Only the pattern ceiling can prevent it, and then --fastQ2 is unusable
-  ## for this dataset regardless of what is written here.
+  ## Always written: the analysis would rebuild it from the null anyway. Only the pattern
+  ## ceiling can stop it, and then --fastQ2 is unusable regardless.
   q2 <- q2_records(p$nd)
   if (is.null(q2)) {
     drop_stale(path("q2.rds"))
