@@ -145,6 +145,7 @@ The first column holds the variant id (chromosome and position, unless rsIDs wer
   - `all_samples.info.rds`: `samples`, the code-to-description maps, the pipeline names, the number of null rows and variants.
   - `all_samples.q2.rds`: call-pattern codes for `--fastQ2`, which needs `--qHillNumber 2`. One integer per null row. Absent above 1e8 call patterns, where `--fastQ2` cannot be used.
   - `all_samples.summary.csv`: `metric,value` run metrics.
+  - `all_samples.dropped.csv`: `sample_name`, `reason` for every sample left out of the null. Header only when nothing was dropped.
 
 Every name carries the task prefix (`all_samples`). The analysis reads the bare names, so strip it before handing the directory to `--prepDir`:
 
@@ -157,7 +158,7 @@ What the merge does:
 
 - Calls are `0` (hom reference), `1` (het), `2` (hom alternate). A genotype the caller left uncalled or multi-allelic becomes `0`: the Hill numbers count absence, not missing data.
 - Variants are ordered by chromosome in byte order (`chr1`, `chr10`, `chr2`), then position, then id. Rows are grouped by variant, which `var_start` and `var_len` index.
-- Samples are indexed by the `row_sample` factor; the metadata decides the group of each row. Samples without a population or superpopulation label, or without a metadata row, are dropped.
+- Samples are indexed by the `row_sample` factor; the metadata decides the group of each row. Samples without a population or superpopulation label, or without a metadata row, are dropped and listed in the dropped-samples report.
 - chrX and chrY are dropped unless `--counts2rds_include_sex` is set.
 - Repeated `(sample, variant)` rows collapse to the maximum call per caller.
 

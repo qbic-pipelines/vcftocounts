@@ -9,6 +9,8 @@
 ##   q2.rds        call-pattern codes for the analysis' --fastQ2 path (q = 2 only). Written
 ##                 unless the number of call patterns exceeds 1e8, which is the same limit
 ##                 step_prepare applies; above it --fastQ2 cannot be used at all.
+##   dropped.csv   one row per sample left out of the null, with the reason. Always written,
+##                 header only when nothing was dropped.
 ##
 ## Every file is written as <prefix>.<name> when --prefix is given, so several sample sets
 ## can share one directory. The analysis reads the bare names from --prepDir, so hand it a
@@ -136,6 +138,8 @@ read_sample <- function(path, exclude, include_sex) {
   if (!include_sex) x <- x[!grepl("^chr[XY]:", variant_called)]
   x <- x[rowSums(x[, callers, with = FALSE]) > 0L]
   x$sample_name <- sample_name
+  ## read_counts drops these as unusable; remember what they were for dropped.csv.
+  attr(x, "emptied_rows") <- if (nrow(x) == 0L) "every call is 0" else NULL
   attr(x, "n_filled") <- n_filled
   x
 }
@@ -145,9 +149,14 @@ read_counts <- function(input_dir, exclude, include_sex, threads, demo) {
   tables <- if (threads > 1L && .Platform$OS.type != "windows")
     parallel::mclapply(files, read_sample, exclude, include_sex, mc.cores = threads) else
     lapply(files, read_sample, exclude, include_sex)
+  names(tables) <- files   # so the drop report can name the file a sample came from
   ## Every sample arrives with the same callers; the caller set is read off the tables.
   callers <- setdiff(names(tables[[1L]]), c("variant_called", "sample_name"))
   n_filled <- sum(vapply(tables, attr, numeric(1), "n_filled"))
+  ## Reasons a sample cannot enter the null, captured before the rows disappear.
+  emptied <- sub("\\.csv$", "",
+                 basename(names(tables)[vapply(tables, function(t) !is.null(attr(t, "emptied_rows")),
+                                               logical(1))]))
   d <- rbindlist(tables, use.names = TRUE)
   rm(tables); invisible(gc())
   ## Caller columns have to be integer before prepare_null indexes or maxes them.
@@ -156,8 +165,15 @@ read_counts <- function(input_dir, exclude, include_sex, threads, demo) {
   ## 0-filled, so there is no NA case to decide here.
   d <- d[, lapply(.SD, max), by = c("sample_name", "variant_called"), .SDcols = callers]
   ## Ungroupable samples cannot enter the null.
+  ungrouped <- setdiff(unique(d$sample_name), demo$sample_name)
   d <- d[sample_name %in% demo$sample_name]
-  list(data = d, callers = callers, n_filled = n_filled)
+  dropped <- data.table(
+    sample_name = c(emptied, ungrouped),
+    reason = c(rep("no usable row: every call is 0, or no caller left after --exclude-callers",
+                   length(emptied)),
+               rep("no population/superpopulation label, or absent from the metadata",
+                   length(ungrouped))))
+  list(data = d, callers = callers, n_filled = n_filled, dropped = dropped)
 }
 
 ## ===========================================================================
@@ -314,6 +330,13 @@ main <- function() {
                               nlevels(p$nd$sample_super), opt$include_sex, opt$metadata,
                               if (is.null(opt$population)) "none" else opt$population)),
          path("summary.csv"))
+
+  report <- path("dropped.csv")
+  fwrite(loaded$dropped[, .(sample_name, reason)], report)
+  if (nrow(loaded$dropped) > 0L)
+    warning(sprintf("%d sample(s) dropped from the null, see %s: %s",
+                    nrow(loaded$dropped), basename(report),
+                    paste(head(loaded$dropped$sample_name, 5L), collapse = ", ")), call. = FALSE)
 
   message(sprintf("Prepared null: %d row(s), %d variant(s), %d sample(s), %d pipeline(s) -> %s",
                   nrow(p$nd$M), length(p$variant_ids), nrow(p$nd$samples), ncol(p$nd$M),

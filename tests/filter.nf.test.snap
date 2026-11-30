@@ -22,7 +22,7 @@
                     "bcftools": 1.25
                 },
                 "COUNTS2RDS": {
-                    "counts2rds": "2.0.0"
+                    "counts2rds": "1.0.0"
                 },
                 "CREATE_SAMPLE_FILE": {
                     "create_sample_file": "1.0.0"
@@ -69,7 +69,7 @@
                 "bcftools/view/csv",
                 "bcftools/view/csv/info_filtered_variants.csv",
                 "counts2rds",
-                "counts2rds/all_samples.dropped_samples.csv",
+                "counts2rds/all_samples.dropped.csv",
                 "counts2rds/all_samples.info.rds",
                 "counts2rds/all_samples.null.rds",
                 "counts2rds/all_samples.q2.rds",
@@ -101,7 +101,7 @@
                 "annotated.bcftools_stats.txt:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "annotated.filter.bcftools_stats.txt:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "info_filtered_variants.csv:md5,d8d45540701b3f3eaedc565be52be0f1",
-                "all_samples.dropped_samples.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
+                "all_samples.dropped.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "all_samples.info.rds:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "all_samples.null.rds:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "all_samples.q2.rds:md5,d41d8cd98f00b204e9800998ecf8427e",
@@ -122,7 +122,7 @@
                 "annotated.indexed.vcf.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
             ]
         ],
-        "timestamp": "2026-11-26T12:42:15.115677",
+        "timestamp": "2026-11-30T10:53:33.046664",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.0"
@@ -151,7 +151,7 @@
                     "bcftools": 1.25
                 },
                 "COUNTS2RDS": {
-                    "counts2rds": "2.0.0"
+                    "counts2rds": "1.0.0"
                 },
                 "CREATE_SAMPLE_FILE": {
                     "create_sample_file": "1.0.0"
@@ -198,7 +198,7 @@
                 "bcftools/view/csv",
                 "bcftools/view/csv/info_filtered_variants.csv",
                 "counts2rds",
-                "counts2rds/all_samples.dropped_samples.csv",
+                "counts2rds/all_samples.dropped.csv",
                 "counts2rds/all_samples.info.rds",
                 "counts2rds/all_samples.null.rds",
                 "counts2rds/all_samples.q2.rds",
@@ -234,8 +234,8 @@
                 "annotated.bcftools_stats.txt:md5,086e8837c1e6936125889969e8fd13d5",
                 "annotated.filter.bcftools_stats.txt:md5,5dc91fc00d3de090422f25f1dfd25b16",
                 "info_filtered_variants.csv:md5,3d091064d2076b09a39ee80cc30d78ff",
-                "all_samples.dropped_samples.csv:md5,a57e971b0e87511f6ee95a1bc5573366",
-                "all_samples.info.rds:md5,cf9f764091d6774405af2cdd87988331",
+                "all_samples.dropped.csv:md5,a57e971b0e87511f6ee95a1bc5573366",
+                "all_samples.info.rds:md5,480cf4b51819d0c55f66ff35c8d9a2db",
                 "all_samples.null.rds:md5,318af798f5a72b63f64b27e6dfb84458",
                 "all_samples.q2.rds:md5,5d1acbff04e8859a8042d040d1c60f6f",
                 "all_samples.summary.csv:md5,3fff3ca84a6eb6f5daf693b0f3f8ea4a",
@@ -282,7 +282,7 @@
                 ]
             ]
         ],
-        "timestamp": "2026-11-26T12:41:52.378621",
+        "timestamp": "2026-11-30T10:53:05.758601",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.0"

@@ -80,7 +80,7 @@
                 "bcftools/reheader/toindex_concat_merge/toindex_concat_merge.callerB.reheader.vcf.gz",
                 "bcftools/reheader/toindex_concat_merge/toindex_concat_merge.callerB.reheader.vcf.gz.tbi",
                 "counts2rds",
-                "counts2rds/all_samples.dropped_samples.csv",
+                "counts2rds/all_samples.dropped.csv",
                 "counts2rds/all_samples.info.rds",
                 "counts2rds/all_samples.null.rds",
                 "counts2rds/all_samples.q2.rds",
@@ -127,7 +127,7 @@
             [
                 "callerA.txt:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "callerB.txt:md5,d41d8cd98f00b204e9800998ecf8427e",
-                "all_samples.dropped_samples.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
+                "all_samples.dropped.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "all_samples.info.rds:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "all_samples.null.rds:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "all_samples.q2.rds:md5,d41d8cd98f00b204e9800998ecf8427e",
@@ -168,7 +168,7 @@
                 "test2.genome.indexed.vcf.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
             ]
         ],
-        "timestamp": "2026-11-26T13:09:27.894635",
+        "timestamp": "2026-11-30T10:51:34.100811",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.0"
@@ -255,7 +255,7 @@
                 "bcftools/reheader/toindex_concat_merge/toindex_concat_merge.callerB.reheader.vcf.gz",
                 "bcftools/reheader/toindex_concat_merge/toindex_concat_merge.callerB.reheader.vcf.gz.tbi",
                 "counts2rds",
-                "counts2rds/all_samples.dropped_samples.csv",
+                "counts2rds/all_samples.dropped.csv",
                 "counts2rds/all_samples.info.rds",
                 "counts2rds/all_samples.null.rds",
                 "counts2rds/all_samples.q2.rds",
@@ -306,8 +306,8 @@
             [
                 "callerA.txt:md5,60b11d1e255a060928c4d39364bd2208",
                 "callerB.txt:md5,b9cde70acab31f214a24a3aa0cd4ce72",
-                "all_samples.dropped_samples.csv:md5,451ea33b56731b36646ce9bb0f2ed16d",
-                "all_samples.info.rds:md5,d5ef7da47adb04b548972204a9eecb71",
+                "all_samples.dropped.csv:md5,4142f95975f22f77922f75f9ddc71c21",
+                "all_samples.info.rds:md5,34e3e4fe5854eb12e2d9140b298f1aee",
                 "all_samples.null.rds:md5,5d6893dfa75a97ea52c3d1530477419d",
                 "all_samples.q2.rds:md5,69e431263633ad8d913d4951161d3abd",
                 "all_samples.summary.csv:md5,395e4bd45d90563bcdd6346f7610a7ee",
@@ -402,7 +402,7 @@
             [
                 [
                     "sample_name,reason",
-                    "toindex_concat_merge,\"no population / superpopulation label, or absent from the metadata\""
+                    "toindex_concat_merge,\"no population/superpopulation label, or absent from the metadata\""
                 ],
                 [
                     "metric,value",
@@ -419,7 +419,7 @@
                 ]
             ]
         ],
-        "timestamp": "2026-11-26T13:08:31.27231",
+        "timestamp": "2026-11-30T10:50:45.646193",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.0"

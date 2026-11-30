@@ -10,7 +10,7 @@
                     "bcftools": 1.25
                 },
                 "COUNTS2RDS": {
-                    "counts2rds": "2.0.0"
+                    "counts2rds": "1.0.0"
                 },
                 "CREATE_SAMPLE_FILE": {
                     "create_sample_file": "1.0.0"
@@ -35,7 +35,7 @@
                 "bcftools/reheader/samplefiles",
                 "bcftools/reheader/samplefiles/chr22_label.txt",
                 "counts2rds",
-                "counts2rds/all_samples.dropped_samples.csv",
+                "counts2rds/all_samples.dropped.csv",
                 "counts2rds/all_samples.info.rds",
                 "counts2rds/all_samples.null.rds",
                 "counts2rds/all_samples.q2.rds",
@@ -58,7 +58,7 @@
             ],
             [
                 "chr22_label.txt:md5,d41d8cd98f00b204e9800998ecf8427e",
-                "all_samples.dropped_samples.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
+                "all_samples.dropped.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "all_samples.info.rds:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "all_samples.null.rds:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "all_samples.q2.rds:md5,d41d8cd98f00b204e9800998ecf8427e",
@@ -74,7 +74,7 @@
                 "NA12878.chr22.1X.indexed.vcf.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
             ]
         ],
-        "timestamp": "2026-11-26T12:27:26.194338",
+        "timestamp": "2026-11-30T10:49:19.803122",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.0"
@@ -91,7 +91,7 @@
                     "bcftools": 1.25
                 },
                 "COUNTS2RDS": {
-                    "counts2rds": "2.0.0"
+                    "counts2rds": "1.0.0"
                 },
                 "CREATE_SAMPLE_FILE": {
                     "create_sample_file": "1.0.0"
@@ -116,7 +116,7 @@
                 "bcftools/reheader/samplefiles",
                 "bcftools/reheader/samplefiles/chr22_label.txt",
                 "counts2rds",
-                "counts2rds/all_samples.dropped_samples.csv",
+                "counts2rds/all_samples.dropped.csv",
                 "counts2rds/all_samples.info.rds",
                 "counts2rds/all_samples.null.rds",
                 "counts2rds/all_samples.q2.rds",
@@ -143,8 +143,8 @@
             ],
             [
                 "chr22_label.txt:md5,96557cf859345118f17e83a11f36156e",
-                "all_samples.dropped_samples.csv:md5,a57e971b0e87511f6ee95a1bc5573366",
-                "all_samples.info.rds:md5,65e201b5c9f67405146bc7333cf258d6",
+                "all_samples.dropped.csv:md5,a57e971b0e87511f6ee95a1bc5573366",
+                "all_samples.info.rds:md5,1c638cd1c4dd009f604e62038eafc4cb",
                 "all_samples.null.rds:md5,5ed9993cb83a77bd0a6f446e6d332014",
                 "all_samples.q2.rds:md5,031a3fe227aadadc2ff52bd337866ca5",
                 "all_samples.summary.csv:md5,6be3bc366d50aacb8cf226020da47644",
@@ -189,7 +189,7 @@
                 ]
             ]
         ],
-        "timestamp": "2026-11-26T12:37:01.842192",
+        "timestamp": "2026-11-30T10:49:01.211078",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.0"

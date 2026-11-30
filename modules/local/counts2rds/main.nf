@@ -18,8 +18,7 @@ process COUNTS2RDS {
     // Optional on the Nextflow side only because of the call-pattern ceiling below.
     tuple val(meta), path("${prefix}.q2.rds"),              emit: q2,      optional: true
     tuple val(meta), path("${prefix}.summary.csv"),         emit: summary
-    // Kept identical to the other local modules (emit before topic): this pattern already runs
-    // in vcf2counts and createsamplefile.
+    tuple val(meta), path("${prefix}.dropped.csv"),         emit: dropped
     tuple val("${task.process}"), val('counts2rds'), eval("echo 1.0.0"), topic: versions, emit: versions_counts2rds
 
     when:
@@ -44,6 +43,6 @@ process COUNTS2RDS {
     prefix = task.ext.prefix ?: "${meta.id}"
     """
     touch ${prefix}.null.rds ${prefix}.variants.rds ${prefix}.info.rds
-    touch ${prefix}.q2.rds ${prefix}.summary.csv
+    touch ${prefix}.q2.rds ${prefix}.summary.csv ${prefix}.dropped.csv
     """
 }
