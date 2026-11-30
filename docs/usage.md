@@ -123,6 +123,8 @@ The file is collapsed to one row per sample first, so many FASTQ rows per sample
 
 `--sample_metadata` supplies the sample names the count matrices are joined on and always has to resolve to a file. Samples it cannot group (no population or superpopulation code, or no row at all) are dropped, since the analysis compares populations.
 
+### Customizing counts2rds params
+
 `--counts2rds_include_sex` keeps variants on chrX and chrY. Off by default, because their ploidy differs from the autosomes and the analysis reads the null as diploid.
 
 `--counts2rds_exclude_callers` keeps comma-separated caller columns out of the null, for example `--counts2rds_exclude_callers 'GATK,DeepVariant'`. Names as they appear in the count tables, without the sample prefix.
