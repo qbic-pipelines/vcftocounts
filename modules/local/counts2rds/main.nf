@@ -12,28 +12,27 @@ process COUNTS2RDS {
     tuple val(meta2), path(sample_metadata), path(population_info)
 
     output:
-    tuple val(meta), path("${prefix}.null.rds"),            emit: nulltable
-    tuple val(meta), path("${prefix}.variants.rds"),        emit: variants
-    tuple val(meta), path("${prefix}.info.rds"),            emit: info
-    // Optional on the Nextflow side only because of the call-pattern ceiling below.
-    tuple val(meta), path("${prefix}.q2.rds"),              emit: q2,      optional: true
-    tuple val(meta), path("${prefix}.summary.csv"),         emit: summary
-    tuple val(meta), path("${prefix}.dropped.csv"),         emit: dropped
-    tuple val("${task.process}"), val('counts2rds'), eval("echo 1.0.0"), topic: versions, emit: versions_counts2rds
-
-    when:
-    task.ext.when == null || task.ext.when
+    tuple val(meta), path("${prefix}.null.rds"),     emit: nulltable, optional: true
+    tuple val(meta), path("${prefix}.filtered.rds"), emit: filtered,  optional: true
+    tuple val(meta), path("${prefix}.variants.rds"), emit: variants,  optional: true
+    tuple val(meta), path("${prefix}.info.rds"),     emit: info,      optional: true
+    tuple val(meta), path("${prefix}.q2.rds"),       emit: q2,        optional: true
+    tuple val(meta), path("${prefix}.summary.csv"),  emit: summary
+    tuple val(meta), path("${prefix}.dropped.csv"),  emit: dropped
+    tuple val("${task.process}"), val('counts2rds'), eval("echo 2.0.0"), topic: versions, emit: versions_counts2rds
 
     script:
     prefix = task.ext.prefix ?: "${meta.id}"
-    def args       = task.ext.args ?: ''
-    def population = population_info ? "--population ${population_info}" : ''
+    def args = task.ext.args ?: ''
+    def pop  = population_info ? "--population ${population_info}" : ''
+    def mode = meta.status == 'filtered' ? 'filtered' : 'full'
     """
     counts2rds.R \\
         --counts counts/ \\
         --metadata ${sample_metadata} \\
-        ${population} \\
+        ${pop} \\
         --threads ${task.cpus ?: 1} \\
+        --status ${mode} \\
         ${args} \\
         --out-dir . \\
         --prefix ${prefix}
@@ -41,8 +40,13 @@ process COUNTS2RDS {
 
     stub:
     prefix = task.ext.prefix ?: "${meta.id}"
+    def mode = meta.status == 'filtered' ? 'filtered' : 'full'
     """
-    touch ${prefix}.null.rds ${prefix}.variants.rds ${prefix}.info.rds
-    touch ${prefix}.q2.rds ${prefix}.summary.csv ${prefix}.dropped.csv
+    touch ${prefix}.summary.csv ${prefix}.dropped.csv
+    if [ ${mode} = filtered ]; then
+        touch ${prefix}.filtered.rds
+    else
+        touch ${prefix}.null.rds ${prefix}.variants.rds ${prefix}.info.rds ${prefix}.q2.rds
+    fi
     """
 }

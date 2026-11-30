@@ -4,18 +4,12 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 include { MULTIQC                               } from '../modules/nf-core/multiqc'
-include { HTSLIB_BGZIPTABIX                     } from '../modules/nf-core/htslib/bgziptabix'
-include { GATK4_GENOTYPEGVCFS                   } from '../modules/nf-core/gatk4/genotypegvcfs'
-include { BCFTOOLS_CONCAT                       } from '../modules/nf-core/bcftools/concat'
-include { CREATE_SAMPLE_FILE                    } from '../modules/local/createsamplefile'
-include { BCFTOOLS_REHEADER                     } from '../modules/nf-core/bcftools/reheader'
-include { BCFTOOLS_STATS as BEFORE_FILTER_STATS } from '../modules/nf-core/bcftools/stats'
-include { BCFTOOLS_STATS as AFTER_FILTER_STATS  } from '../modules/nf-core/bcftools/stats'
-include { BCFTOOLS_VIEW                         } from '../modules/nf-core/bcftools/view'
-include { BCFTOOLS_MERGE                        } from '../modules/nf-core/bcftools/merge'
-include { BCFTOOLS_ANNOTATE                     } from '../modules/nf-core/bcftools/annotate'
 include { VCF2COUNTS                            } from '../modules/local/vcf2counts'
 include { COUNTS2RDS                            } from '../modules/local/counts2rds'
+include { VCF_PREPARATION                       } from '../subworkflows/local/vcf_preparation'
+include { VCF_FILTER                            } from '../subworkflows/local/vcf_filter'
+include { VCF_MERGE                             } from '../subworkflows/local/vcf_merge'
+include { DIVERSITY_ANALYSIS                    } from '../subworkflows/local/diversity_analysis'
 include { paramsSummaryMap                      } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc                  } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML                } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -43,240 +37,72 @@ workflow VCFTOCOUNTS {
     ch_multiqc_files = channel.empty()
 
     //
-    // add index to non-indexed VCFs
+    // Index non-indexed VCFs and convert GVCFs to VCFs
     //
-    (ch_has_index, ch_has_no_index) = ch_samplesheet
-        .map { meta, vcf, tbi ->
-            // Strip common VCF/GVCF and compression extensions reliably
-            def cleanedName = vcf.name.replaceFirst(/(\.g\.vcf\.gz|\.gvcf\.gz|\.vcf\.gz|\.g\.vcf|\.gvcf|\.vcf|\.gz)$/, '')
-            // keep the original file name so every input file has a unique meta key
-            [meta + [name: cleanedName, wholename: vcf.name], vcf, tbi]
-        }
-        .branch { _meta, _vcf, tbi ->
-            has_index: tbi
-            to_index: !tbi
-        }
-
-    HTSLIB_BGZIPTABIX (
-        ch_has_no_index.map { meta, vcf, _tbi -> [meta, vcf, [], []] },
-        'compress',
-        true,
-        'vcf'
-        )
-
-    // Use the module's own output VCF together with its index so that the two
-    // always belong to each other (a recompressed input would otherwise be
-    // paired with an index built from the original file)
-    ch_indexed = ch_has_no_index
-        .join(HTSLIB_BGZIPTABIX.out.output.join(HTSLIB_BGZIPTABIX.out.index))
-        .map { meta, _vcf, _tbi, indexed_vcf, tbi ->
-            [meta, indexed_vcf, tbi]
-        }
-
-    // Join both channels back together
-    ch_vcf_tbi = ch_has_index.mix(ch_indexed)
-
-    //
-    // Convert gvcfs to vcfs
-    //
-    (ch_gvcf, ch_normal_vcf) = ch_vcf_tbi.branch { meta, _vcf, _tbi ->
-        gvcf: meta.gvcf
-        vcf: !meta.gvcf
-    }
-
-
-    GATK4_GENOTYPEGVCFS(
-        ch_gvcf.map { meta, vcf, tbi -> [meta, vcf, tbi, [], []] },
-        fasta.map { fasta_file -> [[id: fasta_file.baseName], fasta_file] },
-        fai.map { fai_file -> [[id: fai_file.baseName], fai_file] },
-        dict.map { dict_file -> [[id: dict_file.baseName], dict_file] },
-        [[], []],
-        [[], []],
+    VCF_PREPARATION(
+        ch_samplesheet,
+        fasta,
+        fai,
+        dict,
     )
 
-    ch_vcf_index = GATK4_GENOTYPEGVCFS.out.vcf.join(GATK4_GENOTYPEGVCFS.out.tbi)
-
-    ch_vcf = ch_normal_vcf.mix(ch_vcf_index)
-
-
-    if (params.filter != null) {
-
-        BEFORE_FILTER_STATS(
-            ch_vcf,
-            [[], []],
-            [[], []],
-            [[], []],
-            [[], []],
-            [[], []],
-        )
-
-        ch_vcf_counted = ch_vcf
-            .join(BEFORE_FILTER_STATS.out.stats)
-            .map { meta, vcf, tbi, stats_file ->
-                // Read the file as a string
-                def statsText = stats_file.text
-                // Use a regex to find the line and extract the number
-                def matcher = statsText =~ /number of records:\s*(\d+)/
-                def numVar = matcher.find() ? matcher.group(1) : null
-                [meta + [numVarBefore: numVar], vcf, tbi]
-            }
-
-        //
-        // Filter VCFs for pattern given in params.filter
-        // Use meta.name for the VCF filename
-        //
-        BCFTOOLS_VIEW(
-            ch_vcf_counted,
-            [],
-            [],
-            [],
-        )
-
-        ch_filtered_vcf = BCFTOOLS_VIEW.out.vcf.join(BCFTOOLS_VIEW.out.index)
-
-        AFTER_FILTER_STATS(
-            ch_filtered_vcf,
-            [[], []],
-            [[], []],
-            [[], []],
-            [[], []],
-            [[], []],
-        )
-
-        ch_filtered_vcf_counted = ch_filtered_vcf
-            .join(AFTER_FILTER_STATS.out.stats)
-            .map { meta, vcf, tbi, stats_file ->
-                // Read the file as a string
-                def statsText = stats_file.text
-                // Use a regex to find the line and extract the number
-                def matcher = statsText =~ /number of records:\s*(\d+)/
-                def numVar = matcher.find() ? matcher.group(1) : null
-                [meta + [numVarAfter: numVar], vcf, tbi]
-            }
-
-        ch_filtered_vcf_counted.collectFile(keepHeader: true, skip: 1, sort: true, storeDir: "${params.outdir}/bcftools/view/csv") { meta, _vcf, _tbi ->
-            def sample = meta.id
-            def label = meta.label
-            def numVarBefore = meta.numVarBefore
-            def numVarAfter = meta.numVarAfter
-            def fracFiltered = numVarBefore ? (numVarAfter.toFloat() / numVarBefore.toFloat()) : 0
-            def vcf_path = "bcftools/view/${meta.label}/${meta.name}.filter.vcf.gz"
-            def tbi_path = "bcftools/view/${meta.label}/${meta.name}.filter.vcf.gz.tbi"
-
-            ["info_filtered_variants.csv", "sample,label,numVarBefore,numVarAfter,fractionFilteredVar,vcf,tbi\n${sample},${label},${numVarBefore},${numVarAfter},${fracFiltered},${vcf_path},${tbi_path}\n"]
-        }
-    }
-    else {
-        ch_filtered_vcf_counted = ch_vcf
-    }
+    ch_vcf = VCF_PREPARATION.out.vcf // channel: [ meta, vcf, tbi ]
 
     //
-    // Concatenate converted VCFs if the entries for "id" and "label" are the same
+    // Filter, and keep both arms. The full arm keeps every variant and builds the null;
+    // the filtered arm keeps what params.filter selects and is what the diversity analysis
+    // compares against the null. meta.status tells them apart from here on.
     //
-    (ch_single_vcf, ch_multiple_vcf) = ch_filtered_vcf_counted
-        .map { meta, vcf, tbi ->
-            [[meta.id, meta.label], meta, vcf, tbi]
-        }
-        .groupTuple(by: 0)
-        .map { _id, metas, vcfs, tbis ->
-            def meta = metas[0].findAll { k, _v -> k != 'name' }
-            // Take the first meta without filename, they should all be the same for a given ID
-            [meta, vcfs.flatten(), tbis.flatten()]
-        }
-        .branch { _meta, vcfs, _tbis ->
-            single: vcfs.size == 1
-            multiple: vcfs.size > 1
-        }
-
-    BCFTOOLS_CONCAT(ch_multiple_vcf)
-
-    ch_vcf_index = BCFTOOLS_CONCAT.out.vcf.join(BCFTOOLS_CONCAT.out.index)
-
-    ch_vcf_concat = ch_single_vcf.mix(ch_vcf_index)
-
-    if (params.rename) {
-        // Create the sample file and add them to ch_vcf_concat
-        CREATE_SAMPLE_FILE(ch_vcf_concat.map { meta, _vcf, _tbi -> meta })
-
-        ch_vcf_sample = ch_vcf_concat
-            .join(CREATE_SAMPLE_FILE.out.samplefile)
-            .map { meta, vcf, _tbi, samplefile -> [meta, vcf, [], samplefile] }
-
-        // Rename samples in vcf with the label
-        BCFTOOLS_REHEADER(
-            ch_vcf_sample,
-            [[], []],
-        )
-
-        ch_vcf_index_rh = BCFTOOLS_REHEADER.out.vcf.join(BCFTOOLS_REHEADER.out.index)
-    }
-    else {
-        ch_vcf_index_rh = ch_vcf_concat
-    }
-
-    //
-    // Merge multiple VCFs per sample (patient) with BCFTOOLS_MERGE
-    //
-
-    // Bring all vcfs from one sample into a channel
-    // Branch based on the number of VCFs per sample
-    (ch_single_id, ch_multiple_id) = ch_vcf_index_rh
-        .map { meta, vcf, tbi ->
-            [meta.id, meta, vcf, tbi]
-        }
-        .groupTuple(by: 0)
-        .map { id, _metas, vcfs, tbis ->
-            // improve caching by using a stable meta
-            [[id: id], vcfs.flatten(), tbis.flatten()]
-        }
-        .branch { _meta, vcfs, _tbis ->
-            single: vcfs.size == 1
-            multiple: vcfs.size > 1
-        }
-
-    // Run BCFTOOLS_MERGE only on samples with multiple VCFs
-    BCFTOOLS_MERGE(
-        ch_multiple_id.map { meta, vcfs, tbis -> [meta, vcfs, tbis, []] },
-        [[], [], []],
+    VCF_FILTER(
+        ch_vcf,
+        outdir,
     )
 
-    // Merge the results back into a single channel
-    ch_merged_vcfs = ch_single_id.mix(
-        BCFTOOLS_MERGE.out.vcf.join(BCFTOOLS_MERGE.out.index)
+    ch_vcf_arms = VCF_FILTER.out.vcf // channel: [ meta, vcf, tbi ]
+
+    //
+    // Concatenate, rename, merge and de-ID the VCFs into one VCF per sample, per arm
+    //
+    VCF_MERGE(
+        ch_vcf_arms,
+        params.rename,
+        params.removeIDs,
     )
 
-    //
-    // remove any IDs from the ID column of the VCF
-    //
-    if (params.removeIDs) {
-
-        BCFTOOLS_ANNOTATE(
-            ch_merged_vcfs.map { meta, vcf, tbi -> [meta, vcf, tbi, [], [], [], [], []] }
-        )
-
-        ch_removedIDs_vcfs = BCFTOOLS_ANNOTATE.out.vcf.join(BCFTOOLS_ANNOTATE.out.index)
-    }
-    else {
-        ch_removedIDs_vcfs = ch_merged_vcfs
-    }
-
+    ch_removedIDs_vcfs = VCF_MERGE.out.vcf // channel: [ meta, vcf, tbi ]
 
     //
-    // Convert VCFs to Count Matrices
+    // Convert VCFs to Count Matrices. One task per sample per arm: the CSV basename must
+    // stay <sample>.csv because counts2rds reads the sample name off the filename, so the
+    // arms are separated by directory instead.
     //
     VCF2COUNTS(
         ch_removedIDs_vcfs.map { meta, vcf, _tbi -> [meta, vcf] }
     )
 
-    // Pool every per-sample count matrix into a single task.
+    // One counts2rds task per arm: meta.status tells the script whether to prepare the
+    // null (full) or just tidy the call table (filtered).
     ch_counts_csvs = VCF2COUNTS.out.csv
-        .map { _meta, csv -> csv }
-        .collect()
-        .map { csvs -> [[id: 'all_samples'], csvs] }
+        .map { meta, csv -> [meta.status, meta, csv] }
+        .groupTuple(by: 0)
+        .map { status, _metas, csvs ->
+            def id = status == 'full' ? 'all_samples' : 'all_samples_filtered'
+            [[id: id, status: status], csvs.flatten()]
+        }
 
     COUNTS2RDS(
         ch_counts_csvs,
         ch_metadata_table
+    )
+
+    //
+    // Diversity analysis. meta.status picks the arm: full supplies the reference
+    // variants+info, filtered the call table that gets planned against them.
+    DIVERSITY_ANALYSIS(
+        COUNTS2RDS.out.variants
+            .join(COUNTS2RDS.out.info, by: 0)
+            .filter { meta, _variants, _info -> meta.status == 'full' },
+        COUNTS2RDS.out.filtered,
     )
 
     //

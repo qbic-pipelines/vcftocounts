@@ -6,7 +6,7 @@ nextflow_pipeline {
     tag "pipeline_vcftocounts"
     tag "cpu"
 
-    test("-profile test --filter 'INFO/CSQ ~ 'HIGH''") {
+    test("-profile test_filter") {
 
         when {
             params {
@@ -46,13 +46,13 @@ nextflow_pipeline {
                     stable_path,
                     // All vcf files
                     vcf_files.collect{ file -> file.name + ":md5," + path(file.path).vcf.variantsMD5 },
-                    csv_files.collect{ file -> path(file.path).readLines().take(11) }
+                    csv_files.collect{ file -> path(file.path).readLines() }
                 ).match() }
             )
         }
     }
 
-    test("-profile test --filter 'INFO/CSQ ~ 'HIGH'' - stub") {
+    test("-profile test_filter - stub") {
 
         options "-stub"
 

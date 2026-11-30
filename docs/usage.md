@@ -129,6 +129,19 @@ The file is collapsed to one row per sample first, so many FASTQ rows per sample
 
 `--counts2rds_exclude_callers` keeps comma-separated caller columns out of the null, for example `--counts2rds_exclude_callers 'GATK,DeepVariant'`. Names as they appear in the count tables, without the sample prefix.
 
+### Diversity analysis
+
+`--filter` runs twice, once on the VCFs and once not, and the two arms diverge in `counts2rds`. `meta.status` is the key: the unfiltered arm prepares the null, the filtered arm only writes its tidied call table. Both are then planned:
+
+```
+VCFs ──┬─ unfiltered ── counts2rds --status full     ── null, variants, info, q2
+       └─ --filter ─── counts2rds --status filtered  ── filtered.rds
+                                                            │
+                                    diversity_plan ◄────────┘  ── plan.rds
+```
+
+There is no extra option to set. `--filter` is required to be non-empty, and both arms are produced on every run.
+
 ### Updating the pipeline
 
 When you run the above command, Nextflow automatically pulls the pipeline code from GitHub and stores it as a cached version. When running the pipeline after this, it will always use the cached version if available - even if the pipeline has been updated since. To make sure that you're running the latest version of the pipeline, make sure that you regularly update the cached version of the pipeline:
@@ -166,7 +179,7 @@ Several generic profiles are bundled with the pipeline which instruct the pipeli
 
 The pipeline also dynamically loads configurations from [https://github.com/nf-core/configs](https://github.com/nf-core/configs) when it runs, making multiple config profiles for various institutional clusters available at run time. For more information and to check if your system is supported, please see the [nf-core/configs documentation](https://github.com/nf-core/configs#documentation).
 
-Note that multiple profiles can be loaded, for example: `-profile test,docker` - the order of arguments is important!
+Note that multiple profiles can be loaded, for example: `-profile test_full,docker` - the order of arguments is important!
 They are loaded in sequence, so later profiles can overwrite earlier profiles.
 
 If `-profile` is not specified, the pipeline will run locally and expect all software to be installed and available on the `PATH`. This is _not_ recommended, since it can lead to different results on different machines dependent on the computer environment.

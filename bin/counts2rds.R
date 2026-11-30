@@ -253,7 +253,9 @@ main <- function() {
     make_option(c("-s", "--include-sex"), action = "store_true", default = FALSE,
                 help = "Keep chrX/chrY variants (dropped by default)"),
     make_option(c("-t", "--threads"), type = "integer", default = 1L,
-                help = "Samples read in parallel [default %default]")
+                help = "Samples read in parallel [default %default]"),
+    make_option("--status", default = "full",
+                help = "full: prepare the null. filtered: only the tidied call table [default %default]")
   )), positional_arguments = FALSE, convert_hyphens_to_underscores = TRUE)
 
   ## Everything else is assumed cleaned and checked by the pipeline.
@@ -270,44 +272,73 @@ main <- function() {
   ## (appearance order), base factor() sorts; that reorders samples but not variant rank,
   ## which prepare_null derives from (chr, pos, id) itself.
   d <- loaded$data
-  d[, `:=`(variant_called = factor(variant_called), sample_name = factor(sample_name))]
-
-  message("Preparing the null (sorting by variant)...")
-  p <- prepare_null(d, demo)
-  rm(d); invisible(gc())
-
-  info <- list(samples = p$nd$samples, pop_desc = p$nd$pop_desc, super_desc = p$nd$super_desc,
-               pipelines = colnames(p$nd$M), null_rows = nrow(p$nd$M),
-               n_variants = length(p$variant_ids), nullCSV = NA_character_,
-               excludeCallers = exclude, includeSex = opt$include_sex)
-  variants <- data.table(id = p$variant_ids, chr = p$nd$variant_chr,
-                         pos = as.numeric(sub("^[^:]*:([0-9]+).*", "\\1", p$variant_ids)))
+  full <- match.arg(opt$status, c("full", "filtered")) == "full"
   ## <prefix>.<name> with --prefix; the analysis expects bare names in --prepDir.
   path <- function(f) file.path(opt$out_dir, if (is.null(opt$prefix)) f else paste0(opt$prefix, ".", f))
-  ## Never leave a file this run did not produce: the analysis prefers q2.rds when present.
-  drop_stale <- function(f) if (file.exists(f)) file.remove(f)
-  saveRDS(p$nd, path("null.rds"), compress = FALSE)      # shard workers read it whole
-  saveRDS(variants, path("variants.rds"), compress = FALSE)
-  saveRDS(info, path("info.rds"))
-  ## Always written: the analysis would rebuild it from the null anyway. Only the pattern
-  ## ceiling can stop it, and then --fastQ2 is unusable regardless.
-  q2 <- q2_records(p$nd)
-  if (is.null(q2)) {
-    drop_stale(path("q2.rds"))
-    warning("Too many call patterns for q2.rds; --fastQ2 is unavailable for this dataset",
-            call. = FALSE)
+
+  if (!full) {
+    ## The filtered arm is scored by the plan as-is: no null, no q2. Demographics ride
+    ## along so the plan does not re-read the metadata file.
+    dem <- as.data.table(demo)[, .(sample_name, population_code, super_population_code)]
+    d <- dem[d, on = "sample_name"]
+    setcolorder(d, c("sample_name", "variant_called", loaded$callers,
+                     "population_code", "super_population_code"))
+    saveRDS(as.data.frame(d), path("filtered.rds"))
   } else {
-    saveRDS(q2, path("q2.rds"), compress = FALSE)
+    d[, `:=`(variant_called = factor(variant_called), sample_name = factor(sample_name))]
+
+    message("Preparing the null (sorting by variant)...")
+    p <- prepare_null(d, demo)
+    rm(d); invisible(gc())
+
+    info <- list(samples = p$nd$samples, pop_desc = p$nd$pop_desc, super_desc = p$nd$super_desc,
+                 pipelines = colnames(p$nd$M), null_rows = nrow(p$nd$M),
+                 n_variants = length(p$variant_ids), nullCSV = NA_character_,
+                 excludeCallers = exclude, includeSex = opt$include_sex)
+    if (nrow(p$nd$M) == 0L || length(p$variant_ids) == 0L) {
+      ## Nothing survived: --exclude-callers took every column, or every row was all-zero.
+      ## q2_records maxes an empty matrix and cannot run, so stop before it with a cause.
+      stop("No count row left in the null: ",
+           if (ncol(p$nd$M) == 0L) "every caller was excluded" else "every call is 0",
+           " (read ", length(list.files(opt$counts, pattern = '\\.csv$')), " CSV(s) from ",
+           opt$counts, ")", call. = FALSE)
+    }
+    variants <- data.table(id = p$variant_ids, chr = p$nd$variant_chr,
+                           pos = as.numeric(sub("^[^:]*:([0-9]+).*", "\\1", p$variant_ids)))
+    ## Never leave a file this run did not produce: the analysis prefers q2.rds when present.
+    drop_stale <- function(f) if (file.exists(f)) file.remove(f)
+    saveRDS(p$nd, path("null.rds"), compress = FALSE)      # shard workers read it whole
+    saveRDS(variants, path("variants.rds"), compress = FALSE)
+    saveRDS(info, path("info.rds"))
+    ## Always written: the analysis would rebuild it from the null anyway. Only the pattern
+    ## ceiling can stop it, and then --fastQ2 is unusable regardless.
+    q2 <- q2_records(p$nd)
+    if (is.null(q2)) {
+      drop_stale(path("q2.rds"))
+      warning("Too many call patterns for q2.rds; --fastQ2 is unavailable for this dataset",
+              call. = FALSE)
+    } else {
+      saveRDS(q2, path("q2.rds"), compress = FALSE)
+  }
   }
 
   ## What went in.
-  fwrite(data.table(metric = c("n_samples", "n_callers", "callers", "n_rows", "n_variants",
-                               "n_na_filled", "n_populations", "n_superpopulations",
-                               "include_sex", "metadata_file", "population_file"),
-                    value = c(nrow(p$nd$samples), length(loaded$callers),
-                              paste(loaded$callers, collapse = "|"), nrow(p$nd$M),
-                              length(p$variant_ids), loaded$n_filled, nlevels(p$nd$sample_pop),
-                              nlevels(p$nd$sample_super), opt$include_sex, opt$metadata,
+  stats <- if (full)
+    list(rows = nrow(p$nd$M), variants = length(p$variant_ids),
+         samples = nrow(p$nd$samples), pops = nlevels(p$nd$sample_pop),
+         supers = nlevels(p$nd$sample_super))
+  else
+    list(rows = nrow(loaded$data), variants = uniqueN(loaded$data$variant_called),
+         samples = uniqueN(loaded$data$sample_name), pops = uniqueN(demo$population_code),
+         supers = uniqueN(demo$super_population_code))
+  fwrite(data.table(metric = c("status", "n_samples", "n_callers", "callers", "n_rows",
+                               "n_variants", "n_na_filled", "n_populations",
+                               "n_superpopulations", "include_sex", "metadata_file",
+                               "population_file"),
+                    value = c(opt$status, stats$samples, length(loaded$callers),
+                              paste(loaded$callers, collapse = "|"), stats$rows, stats$variants,
+                              loaded$n_filled, stats$pops, stats$supers, opt$include_sex,
+                              opt$metadata,
                               if (is.null(opt$population)) "none" else opt$population)),
          path("summary.csv"))
 
@@ -318,8 +349,9 @@ main <- function() {
                     nrow(loaded$dropped), basename(report),
                     paste(head(loaded$dropped$sample_name, 5L), collapse = ", ")), call. = FALSE)
 
-  message(sprintf("Prepared null: %d row(s), %d variant(s), %d sample(s), %d pipeline(s) -> %s",
-                  nrow(p$nd$M), length(p$variant_ids), nrow(p$nd$samples), ncol(p$nd$M),
+  message(sprintf("%s: %d row(s), %d variant(s), %d sample(s), %d pipeline(s) -> %s",
+                  if (full) "Prepared null" else "Filtered table",
+                  stats$rows, stats$variants, stats$samples, length(loaded$callers),
                   normalizePath(opt$out_dir)))
   if (loaded$n_filled > 0L)
     message(sprintf("Uncalled genotypes filled with 0: %d cell(s)", loaded$n_filled))

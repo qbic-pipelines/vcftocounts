@@ -19,6 +19,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 - [Remove IDs](#remove-ids) - Removes entries in ID field with bcftools/annotate
 - [Convert to matrix](#convert-to-matrix) - Converts the (merged) vcfs to a matrix using a custom Python script written by @ellisdoro
 - [Merge to RDS](#merge-to-rds) - Merges the per-sample matrices into the prepared null, variants and info objects the diversity analysis reads, using `counts2rds`
+- [Diversity analysis](#diversity-analysis) - One plan per filtered set for the diversity analysis, from the prepared null
 - [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
 - [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
 
@@ -139,20 +140,19 @@ The first column holds the variant id (chromosome and position, unless rsIDs wer
 <details markdown="1">
 <summary>Output files</summary>
 
-- `counts2rds/`
+- `counts2rds/full/`
   - `all_samples.null.rds`: the prepared null. `M` (integer call matrix, rows = sample x variant, columns = callers), `row_var`, `var_start`, `var_len`, `variant_chr`, `row_sample`, `sample_pop`, `sample_super`.
   - `all_samples.variants.rds`: `id`, `chr`, `pos`, in the null's variant order.
   - `all_samples.info.rds`: `samples`, the code-to-description maps, the pipeline names, the number of null rows and variants.
   - `all_samples.q2.rds`: call-pattern codes for `--fastQ2`, which needs `--qHillNumber 2`. One integer per null row. Absent above 1e8 call patterns, where `--fastQ2` cannot be used.
   - `all_samples.summary.csv`: `metric,value` run metrics.
-  - `all_samples.dropped.csv`: `sample_name`, `reason` for every sample left out of the null. Header only when nothing was dropped.
+  - `all_samples.dropped.csv`: `sample_name`, `reason` for every sample left out. Header only when nothing was dropped.
 
-Every name carries the task prefix (`all_samples`). The analysis reads the bare names, so strip it before handing the directory to `--prepDir`:
+- `counts2rds/filtered/`
+  - `all_samples_filtered.filtered.rds`: the filtered arm's tidied call table. `sample_name`, `variant_called`, one `0`/`1`/`2` column per caller, `population_code`, `super_population_code`. No null, no q2: the diversity plan scores these rows directly.
+  - `all_samples_filtered.summary.csv`, `all_samples_filtered.dropped.csv`: as above.
 
-```bash
-main.R plan --filteredCSV filtered.csv --demoInfo metadata.tsv \
-    --prepDir <dir with null.rds, variants.rds, info.rds> --out plan.rds
-```
+`--status full` writes the first set, `--status filtered` the second. Every name carries the task prefix (`all_samples` or `all_samples_filtered`).
 
 What the merge does:
 
@@ -161,6 +161,20 @@ What the merge does:
 - Samples are indexed by the `row_sample` factor; the metadata decides the group of each row. Samples without a population or superpopulation label, or without a metadata row, are dropped and listed in the dropped-samples report.
 - chrX and chrY are dropped unless `--counts2rds_include_sex` is set.
 - Repeated `(sample, variant)` rows collapse to the maximum call per caller.
+
+### Diversity analysis
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `diversity/{filtered_set}.plan.rds`
+  - the plan for one filtered set: settings, pipelines, sample sets, the filtered set's Hill numbers and its variants' positions in the null. Every later step reads it.
+- `diversity/{filtered_set}.plan.summary.csv`
+  - `metric,value`: the filtered set's size, how many of its variants are in the null, the pipelines, and its overall Hill numbers.
+
+</details>
+
+One plan per filtered set, from the `filtered.rds` that `COUNTS2RDS --status filtered` wrote. The reference variants come from that same run's unfiltered arm, so no VCF is re-read.
 
 ### MultiQC
 
