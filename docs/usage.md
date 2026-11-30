@@ -123,6 +123,10 @@ The file is collapsed to one row per sample first, so many FASTQ rows per sample
 
 `--sample_metadata` supplies the sample names the count matrices are joined on and always has to resolve to a file. Samples it cannot group (no population or superpopulation code, or no row at all) are dropped, since the analysis compares populations.
 
+`--counts2rds_include_sex` keeps variants on chrX and chrY. Off by default, because their ploidy differs from the autosomes and the analysis reads the null as diploid.
+
+`--counts2rds_exclude_callers` keeps comma-separated caller columns out of the null, for example `--counts2rds_exclude_callers 'GATK,DeepVariant'`. Names as they appear in the count tables, without the sample prefix.
+
 ### Updating the pipeline
 
 When you run the above command, Nextflow automatically pulls the pipeline code from GitHub and stores it as a cached version. When running the pipeline after this, it will always use the cached version if available - even if the pipeline has been updated since. To make sure that you're running the latest version of the pipeline, make sure that you regularly update the cached version of the pipeline:

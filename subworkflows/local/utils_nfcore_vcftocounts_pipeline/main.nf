@@ -181,7 +181,7 @@ def validateLabels(sheet, input) {
     sheet.each { entry -> labels[entry[0].id] << entry[0].label }
     def reference = labels.values().first().sort()
     def first = labels.keySet().first()
-    def differing = labels.findAll { id, own -> own.sort() != reference }
+    def differing = labels.findAll { _id, own -> own.sort() != reference }
 
     if (!differing.isEmpty()) {
         def detail = differing.collect { id, own -> "  ${id}: [${own.sort().join(', ')}]" }

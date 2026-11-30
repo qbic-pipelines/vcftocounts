@@ -68,6 +68,17 @@
                     "type": "string",
                     "description": "MultiQC report title. Printed as page header, used for filename if not otherwise specified.",
                     "fa_icon": "fas fa-file-signature"
+                },
+                "counts2rds_include_sex": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Keep variants on chrX and chrY in the prepared null.",
+                    "help_text": "By default chrX and chrY are dropped, because their ploidy differs from the autosomes and the diversity analysis reads the null as diploid calls. compareDiversity's count-directory reader applies the same `^chr[XY]:` filter, so leaving this off keeps the null identical to one the analysis would build itself. The filter matches the `chr`-prefixed spelling only, so a VCF whose CHROM field says `X` rather than `chrX` is kept either way."
+                },
+                "counts2rds_exclude_callers": {
+                    "type": "string",
+                    "description": "Comma-separated caller columns to leave out of the null, e.g. `GATK,DeepVariant`.",
+                    "help_text": "Column names as they appear in the per-sample count tables, without the sample prefix that vcf2counts adds. Use this to drop a caller that should not take part in the comparison."
                 }
             }
         },
