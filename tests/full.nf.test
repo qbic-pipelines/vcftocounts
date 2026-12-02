@@ -6,7 +6,7 @@ nextflow_pipeline {
     tag "pipeline_vcftocounts"
     tag "cpu"
 
-    test("-profile test_full") {
+    test("-profile test") {
 
         when {
             params {
@@ -70,7 +70,7 @@ nextflow_pipeline {
         }
     }
 
-    test("-profile test_full - stub") {
+    test("-profile test - stub") {
 
         options "-stub"
 
