@@ -85,7 +85,7 @@ You can also generate such `YAML`/`JSON` files via [nf-core/launch](https://nf-c
 
 ### Filter VCFs
 
-VEP annotated VCF files can be filtered for certain flags present after VEP annotation. Use `--filter <filterCriterium>` to filter your VCF files with `bcftools view -i` for specific patterns.
+VEP annotated VCF files can be filtered for certain flags present after VEP annotation. Use `--filter <filterCriterium>` to filter your VCF files with `bcftools view -i` for specific patterns. The default is `'FORMAT/DS >= 0.5'`, so the run always has a filtered arm to plan against; pass another expression to filter differently, or `--filter ''` to keep everything.
 
 Notably, this enables filtering for variants with certain impact levels or consequences. Examples include:
 
@@ -128,6 +128,23 @@ The file is collapsed to one row per sample first, so many FASTQ rows per sample
 `--counts2rds_include_sex` keeps variants on chrX and chrY. Off by default, because their ploidy differs from the autosomes and the analysis reads the null as diploid.
 
 `--counts2rds_exclude_callers` keeps comma-separated caller columns out of the null, for example `--counts2rds_exclude_callers 'GATK,DeepVariant'`. Names as they appear in the count tables, without the sample prefix.
+
+### Diversity plan
+
+`--filter` runs twice, once on the VCFs and once not, and the two arms diverge in `counts2rds`. `meta.status` is the key: the unfiltered arm prepares the null, the filtered arm only writes its tidied call table. Both are then planned:
+
+```
+VCFs ──┬─ unfiltered ── counts2rds --status full     ── null, variants, info, q2
+       └─ --filter ─── counts2rds --status filtered  ── filtered.rds
+                                                            │
+                                    diversity_plan ◄────────┘  ── plan.rds
+```
+
+Both arms are produced on every run, so there is no extra option to set to get a plan. The arms are kept apart by directory and by file prefix (`all_samples` against `all_samples_filtered`), never by renaming the per-sample CSVs, because `counts2rds` reads the sample name off the filename.
+
+`diversity_plan` takes no pipeline parameter of its own. Its settings (`--q`, `--num-variant-sets`, `--fast-q2`, `--evaluate-population`, and the rest) default to the values the `compareDiversity` analysis uses and can be overridden per run via a config with `ext.args`, as described in the [output documentation](output.md#diversity-plan).
+
+A caller excluded with `--counts2rds_exclude_callers` is excluded from the null but not from the filtered table. Add the same names to `diversity_plan`'s `-e/--exclude-callers` to keep the two arms on the same set of pipelines.
 
 ### Updating the pipeline
 

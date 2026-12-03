@@ -1,6 +1,6 @@
 nextflow_pipeline {
 
-    name "Test pipeline"
+    name "Test pipeline with default settings"
     script "../main.nf"
     tag "pipeline"
     tag "pipeline_vcftocounts"
@@ -10,10 +10,18 @@ nextflow_pipeline {
 
         when {
             params {
-                outdir    = "$outputDir"
-                input     = "${projectDir}/tests/input.csv"
+                outdir = "$outputDir"
+
+                // Input data for full size test
+                input  = "${projectDir}/tests/input.csv"
                 removeIDs = true
-                rename    = true
+                rename = true
+                filter = 'QUAL > 40'
+
+                // References
+                fasta = "https://github.com/nf-core/test-datasets/raw/refs/heads/modules/data/genomics/homo_sapiens/genome/genome.fasta"
+                fai = "https://github.com/nf-core/test-datasets/raw/refs/heads/modules/data/genomics/homo_sapiens/genome/genome.fasta.fai"
+                dict = "https://github.com/nf-core/test-datasets/raw/refs/heads/modules/data/genomics/homo_sapiens/genome/genome.dict"
                 sample_metadata = 'https://github.com/qbic-pipelines/test-datasets/raw/refs/heads/main/vcftocounts/sequence.subset.index'
             }
         }
@@ -24,8 +32,22 @@ nextflow_pipeline {
             // stable_path: All files in ${params.outdir}/ with stable content
             def stable_path = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
             // vcf_files: All files in ${params.outdir}
-            def vcf_files  = getAllFilesFromDir(params.outdir, include: ['**/*.vcf{,.gz}'])
-            def csv_files = getAllFilesFromDir(params.outdir, include: ['*/*.csv'])
+            def vcf_files  = getAllFilesFromDir(params.outdir,
+                include: ['**/*.vcf{,.gz}'],
+                // merged and concatenated VCFs have no stable readsMD5
+                ignore: [
+                    '**/callerA.reheader.vcf.gz',
+                    '**/callerB.reheader.vcf.gz',
+                    '**/concat.reheader.vcf.gz',
+                    '**/toindex_concat_merge.concat.concat.vcf.gz',
+                    '**/toindex_concat_merge.merge.vcf.gz',
+                    '**/toindex_concat_merge.IDremoved.vcf.gz'
+                    ]
+                    )
+            // vcf_files_header: All files in ${params.outdir}
+            def vcf_files_summary = getAllFilesFromDir(params.outdir, include: ['**/*.vcf{,.gz}'],
+                ignore: ['**/callerA.reheader.vcf.gz', '**/callerB.reheader.vcf.gz'])
+            def csv_files = getAllFilesFromDir(params.outdir, include: ['counts2rds/**/*.csv', 'diversity/*.csv'])
             assert workflow.success
             assertAll(
                 { assert snapshot(
@@ -39,7 +61,10 @@ nextflow_pipeline {
                     stable_path,
                     // All vcf files
                     vcf_files.collect{ file -> file.name + ":md5," + path(file.path).vcf.variantsMD5 },
-                    csv_files.collect{ file -> path(file.path).readLines().take(11) }
+                    // vcfs with unstable variantsMD5
+                    vcf_files_summary.collect{ file -> file.name + ":summary," + path(file.path).vcf.summary },
+                    // csv files from counts2rds and diversity
+                    csv_files.collect{ file -> path(file.path).readLines() }
                 ).match() }
             )
         }
@@ -52,7 +77,13 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
+                // Input data for full size test
                 input  = "${projectDir}/tests/input.csv"
+
+                // Genome references
+                fasta = "https://github.com/nf-core/test-datasets/raw/refs/heads/modules/data/genomics/homo_sapiens/genome/genome.fasta"
+                fai = "https://github.com/nf-core/test-datasets/raw/refs/heads/modules/data/genomics/homo_sapiens/genome/genome.fasta.fai"
+                dict = "https://github.com/nf-core/test-datasets/raw/refs/heads/modules/data/genomics/homo_sapiens/genome/genome.dict"
                 sample_metadata = 'https://github.com/qbic-pipelines/test-datasets/raw/refs/heads/main/vcftocounts/sequence.subset.index'
             }
         }
