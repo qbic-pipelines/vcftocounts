@@ -18,14 +18,15 @@
 
 1. Recompresses and indexes (g.)vcf files ([`bgzip`](http://www.htslib.org/doc/bgzip.html), [`tabix`](http://www.htslib.org/doc/tabix.html))
 2. Converts g.vcf files to vcf with `genotypegvcf` ([`GATK`](https://gatk.broadinstitute.org/hc/en-us))
-3. Filters the VCF based on a string given to the `filter` param with `bcftools/view` ([`bcftools`](https://samtools.github.io/bcftools/bcftools.html)) - Turned off by default.
+3. Filters the VCF based on a string given to the `filter` param with `bcftools/view` ([`bcftools`](https://samtools.github.io/bcftools/bcftools.html)) - Defaults to `'FORMAT/DS >= 0.5'`.
 4. Concatenates all vcfs that have the same id and the same label with `bcftools/concat` ([`bcftools`](https://samtools.github.io/bcftools/bcftools.html))
 5. Changes the sample name in the vcf file to the filename with `bcftools/reheader` ([`bcftools`](https://samtools.github.io/bcftools/bcftools.html)) - This can be turned off by adding `--rename false` to the `nextflow run` command.
 6. Merges all vcfs from the same sample with `bcftools/merge` ([`bcftools`](https://samtools.github.io/bcftools/bcftools.html))
 7. Removes entries in the ID column with `bcftools/annotate` ([`bcftools`](https://samtools.github.io/bcftools/bcftools.html)) - his can be turned off by adding `--removeIDs false` to the `nextflow run` command.
 8. Converts the (merged) vcfs to a matrix using a custom Python script based on a script by @ellisdoro ([`Python`](https://www.python.org/))
-9. Merges the per-sample matrices into one RDS and joins sample metadata onto it with a custom Python script ([`pandas`](https://pandas.pydata.org/))
-10. Collects all reports into a MultiQC report ([`MultiQC`](http://multiqc.info/))
+9. Merges the per-sample matrices into one RDS, joins sample metadata onto it, and prepares the null and the filtered call table ([`data.table`](https://cran.r-project.org/package=data.table))
+10. Builds the diversity plan from the filtered call table and the prepared null ([`data.table`](https://cran.r-project.org/package=data.table))
+11. Collects all reports into a MultiQC report ([`MultiQC`](http://multiqc.info/))
 
 ![](./docs/images/vcftocounts_metro.svg)
 
@@ -62,7 +63,9 @@ nextflow run qbic-pipelines/vcftocounts \
    --outdir <OUTDIR>
 ```
 
-The final count matrix is written to `counts2rds/all_samples.rds`. It carries the per-caller genotype counts plus the sample metadata, so a population-level analysis can read it directly. The metadata is taken from `--sample_metadata` and `--population_info`, which default to the 1000 Genomes phase 3 sequence index and population table. Both accept a local path or a URL; see the [usage documentation](docs/usage.md#sample-metadata).
+The run writes two arms. The unfiltered arm becomes `counts2rds/full/all_samples.null.rds` (plus its variants and info objects), and the filtered arm becomes `counts2rds/filtered/all_samples_filtered.filtered.rds`. The per-caller genotype counts plus the sample metadata ride along, so a population-level analysis can read them directly. The metadata is taken from `--sample_metadata` and `--population_info`, which default to the 1000 Genomes phase 3 sequence index and population table. Both accept a local path or a URL; see the [usage documentation](docs/usage.md#sample-metadata).
+
+The two arms then feed `diversity_plan`, which writes `diversity/all_samples.plan.rds` and its `summary.csv`. See the [output documentation](docs/output.md#diversity-plan).
 
 > [!WARNING]
 > Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/running/run-pipelines#using-parameter-files).

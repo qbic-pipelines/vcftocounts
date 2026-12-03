@@ -19,7 +19,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 - [Remove IDs](#remove-ids) - Removes entries in ID field with bcftools/annotate
 - [Convert to matrix](#convert-to-matrix) - Converts the (merged) vcfs to a matrix using a custom Python script written by @ellisdoro
 - [Merge to RDS](#merge-to-rds) - Merges the per-sample matrices into the prepared null, variants and info objects the diversity analysis reads, using `counts2rds`
-- [Diversity analysis](#diversity-analysis) - One plan per filtered set for the diversity analysis, from the prepared null
+- [Diversity plan](#diversity-plan) - One diversity plan per run, built from the filtered call table and the prepared null, using `diversity_plan`
 - [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
 - [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
 
@@ -162,19 +162,36 @@ What the merge does:
 - chrX and chrY are dropped unless `--counts2rds_include_sex` is set.
 - Repeated `(sample, variant)` rows collapse to the maximum call per caller.
 
-### Diversity analysis
+### Diversity plan
 
 <details markdown="1">
 <summary>Output files</summary>
 
-- `diversity/{filtered_set}.plan.rds`
-  - the plan for one filtered set: settings, pipelines, sample sets, the filtered set's Hill numbers and its variants' positions in the null. Every later step reads it.
-- `diversity/{filtered_set}.plan.summary.csv`
-  - `metric,value`: the filtered set's size, how many of its variants are in the null, the pipelines, and its overall Hill numbers.
+- `diversity/`
+  - `all_samples.plan.rds`: the plan for the run: `settings`, `pipelines`, `filtered_data`, `filtered_var` (each filtered variant's row in the null), `sample_sets`, `FilteredHillValues`, `pop_desc`, `super_desc`, `null_info` and the `inputs` it records as provenance. Every later step reads it.
+  - `all_samples.plan.summary.csv`: `metric,value` for the same plan. `null_variants`, `null_rows`, `filtered_variants`, `filtered_in_null`, `samples`, `pipelines`, `num_sample_sets`, `num_variant_sets`, `q`, `null_blocks`, `fast_q2`, followed by the filtered set's overall Hill numbers (`TD_gamma`, `TD_alpha`, `TD_beta`, `local_similarity`, `region_similarity`).
 
 </details>
 
-One plan per filtered set, from the `filtered.rds` that `COUNTS2RDS --status filtered` wrote. The reference variants come from that same run's unfiltered arm, so no VCF is re-read.
+One plan for the run, built by `diversity_plan` from the `filtered.rds` that `COUNTS2RDS --status filtered` wrote, plus the `variants.rds` and `info.rds` from the same run's unfiltered arm. No VCF is read here and no null is rebuilt: the plan matches the filtered variants against the null's variant order and records that mapping in `filtered_var`.
+
+The plan is a port of the `compareDiversity` analysis' own plan step, so a later step reads it instead of redoing the set-up. Defaults, overridable via `ext.args`:
+
+| Option                                                | Default     | Effect                                                 |
+| ----------------------------------------------------- | ----------- | ------------------------------------------------------ |
+| `--seed`                                              | `1234`      | Seed for the sample and variant sets.                  |
+| `--num-sample-sets`                                   | `1`         | Number of downsampled sample sets.                     |
+| `--num-variant-sets`                                  | `10000`     | Number of variant sets for the null distribution.      |
+| `--q`                                                 | `2`         | Hill number order.                                     |
+| `--alternative`                                       | `two.sided` | `two.sided`, `greater` or `less`.                      |
+| `--evaluate-population`, `--evaluate-superpopulation` | off         | Add per-group outputs.                                 |
+| `--down-sample-by-pop`, `--down-sample-by-superpop`   | off         | Downsample to equal group sizes.                       |
+| `--fast-q2`                                           | off         | Use the precomputed call-pattern codes, needs `--q 2`. |
+| `--null-blocks`                                       | off         | Compute the null in blocks.                            |
+| `-e`, `--exclude-callers`                             | none        | Drop caller columns from the filtered table.           |
+| `-s`, `--include-sex`                                 | off         | Keep chrX/chrY.                                        |
+
+Hill numbers are rounded to 14 significant digits, so the plan's md5 is stable across machines whose BLAS differs in the last bits.
 
 ### MultiQC
 

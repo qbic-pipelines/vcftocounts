@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - [#53](https://github.com/qbic-pipelines/vcftocounts/pull/53) - Add `counts2rds`, which pools the per-sample `vcf2counts` matrices into rds files and joins the sample metadata onto it. Modify `vcf2counts` so that uncalled variants are denoted as NA instead of 0.
 - [#55](https://github.com/qbic-pipelines/vcftocounts/pull/55) - Add mmd based pipeline diagram
+- [#60](https://github.com/qbic-pipelines/vcftocounts/pull/60) - Add the `diversity/plan` module and its `diversity_analysis` subworkflow, which builds the diversity plan from the filtered call table and the prepared null.
 
 ### `Changed`
 

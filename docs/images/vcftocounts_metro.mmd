@@ -1,16 +1,19 @@
 %%metro title: qbic-pipelines/vcftocounts
-%%metro style: nfcore
+%%metro style: default
 %%metro legend: br
 %%metro line_order: definition
 %%metro x_spacing: 84
 %%metro grid: input | 0,0
 %%metro grid: harmonise | 1,0
-%%metro grid: output | 2,0
+%%metro grid: counts | 2,0
+%%metro grid: diversity | 3,0
+%%metro grid: report | 4,0
 
 %%metro file: vcf_in | VCF | Called variants
 %%metro file: ref_fasta | FASTA | Reference
 %%metro file: csv_out | CSV | Per-sample counts
-%%metro file: rds_out | RDS | Merged count matrix
+%%metro file: rds_out | RDS | Null + filtered set
+%%metro file: plan_out | RDS | Diversity plan
 %%metro file: report_out | HTML | MultiQC
 
 %%metro line: flow | VCF pipeline | #0570b0
@@ -28,6 +31,7 @@
 %%metro marker: annotate | square, open
 %%metro marker: vcf2counts | circle, closed | #0570b0
 %%metro marker: counts2rds | circle, closed | #0570b0
+%%metro marker: plan | circle, closed | #0570b0
 %%metro marker: multiqc | circle, closed | #0570b0
 
 %%metro group: no index | bgziptabix | below
@@ -35,6 +39,7 @@
 %%metro group: --filter | bf_view | below
 %%metro group: --rename | reheader | below
 %%metro group: --removeIDs | annotate | below
+%%metro group: full + filtered arm | counts2rds | below
 
 %%metro marker_legend: circle, open | Runs when applicable
 %%metro marker_legend: square, open | Runs when flag is set
@@ -50,6 +55,7 @@
 %%metro process: annotate | VCFTOCOUNTS:BCFTOOLS_ANNOTATE
 %%metro process: vcf2counts | VCFTOCOUNTS:VCF2COUNTS
 %%metro process: counts2rds | VCFTOCOUNTS:COUNTS2RDS
+%%metro process: plan | VCFTOCOUNTS:DIVERSITY_PLAN
 %%metro process: multiqc | VCFTOCOUNTS:MULTIQC
 
 graph LR
@@ -82,23 +88,40 @@ graph LR
         merge -->|flow| annotate
     end
 
-    subgraph output [Output]
+    subgraph counts [Counts & Prepare]
         %%metro number: 3
         %%metro entry: left | flow
+        %%metro exit: right | flow
         vcf2counts[vcf2counts]
         csv_out[ ]
         counts2rds[counts2rds]
         rds_out[ ]
-        multiqc[MultiQC]
-        report_out[ ]
 
         vcf2counts -->|flow| csv_out
         vcf2counts -->|flow| counts2rds
         counts2rds -->|flow| rds_out
-        counts2rds -->|flow| multiqc
+    end
+
+    subgraph diversity [Diversity plan]
+        %%metro number: 4
+        %%metro entry: left | flow
+        plan[diversity_plan]
+        plan_out[ ]
+
+        plan -->|flow| plan_out
+    end
+
+    subgraph report [Report]
+        %%metro number: 5
+        %%metro entry: left | flow
+        multiqc[MultiQC]
+        report_out[ ]
+
         multiqc -->|flow| report_out
     end
 
     %% Inter-section edges
     genotypegvcfs -->|flow| bf_view
     annotate -->|flow| vcf2counts
+    counts2rds -->|flow| plan
+    plan -->|flow| multiqc
