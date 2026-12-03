@@ -253,6 +253,23 @@ args <- function() {
   out
 }
 
+#' Round every double to 14 significant digits.
+#' Hill numbers are ratios of sums, so their last bits depend on the BLAS and
+#' build and differ between machines. Signif(., 15) does not help: measured on a
+#' real plan, 10 of 34 values sit within 1 ULP of a 15-digit rounding boundary
+#' and flip. At 14 digits 2000 random +-4 ULP perturbations changed nothing.
+DIGITS <- 14L
+
+round_doubles <- function(x) {
+  if (is.data.frame(x)) {          # before is.list(): a data.frame is a list too
+    for (j in which(vapply(x, is.double, logical(1)))) x[[j]] <- signif(x[[j]], DIGITS)
+    return(x)
+  }
+  if (is.double(x)) return(signif(x, DIGITS))
+  if (is.list(x)) return(lapply(x, round_doubles))
+  x
+}
+
 main <- function() {
   opt <- args()
   for (required in c("variants", "info", "filtered", "out"))
@@ -283,10 +300,12 @@ main <- function() {
   if (length(exclude) > 0) filtered_data <- filtered_data[, setdiff(names(filtered_data), exclude), drop = FALSE]
 
   p <- make_plan(filtered_data, variants, info, st)
-  p$inputs <- c(filtered = opt$filtered,
+  ## Inputs are recorded as provenance only. Keep the basename, never the path: Nextflow
+  ## stages the file into a per-run work dir, so a full path makes plan.rds md5 unstable.
+  p$inputs <- c(filtered = basename(opt$filtered),
                 excludeCallers = paste(exclude, collapse = ","), includeSex = flag("include-sex"),
                 nullCSV = info$nullCSV)
-  saveRDS(p, opt$out)
+  saveRDS(round_doubles(p), opt$out)
   ## Side car: the plan's scalars plus the filtered set's overall Hill numbers.
   base <- sub("\\.rds$", "", opt$out)
   tot <- p$FilteredHillValues$TotalData
