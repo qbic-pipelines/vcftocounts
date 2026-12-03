@@ -13,7 +13,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
 
                 // Input data for full size test
-                input  = "${projectDir}/tests/input-full.csv"
+                input  = "${projectDir}/tests/input.csv"
                 removeIDs = true
                 rename = true
                 filter = 'QUAL > 40'
@@ -78,7 +78,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 // Input data for full size test
-                input  = "${projectDir}/tests/input-full.csv"
+                input  = "${projectDir}/tests/input.csv"
 
                 // Genome references
                 fasta = "https://github.com/nf-core/test-datasets/raw/refs/heads/modules/data/genomics/homo_sapiens/genome/genome.fasta"
