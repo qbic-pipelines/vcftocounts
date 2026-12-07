@@ -25,7 +25,7 @@
 7. Removes entries in the ID column with `bcftools/annotate` ([`bcftools`](https://samtools.github.io/bcftools/bcftools.html)) - his can be turned off by adding `--removeIDs false` to the `nextflow run` command.
 8. Converts the (merged) vcfs to a matrix using a custom Python script based on a script by @ellisdoro ([`Python`](https://www.python.org/))
 9. Merges the per-sample matrices into one RDS, joins sample metadata onto it, and prepares the null and the filtered call table ([`data.table`](https://cran.r-project.org/package=data.table))
-10. Builds the diversity plan from the filtered call table and the prepared null ([`data.table`](https://cran.r-project.org/package=data.table))
+10. Builds the diversity plan from the filtered call table and the prepared null, draws the null replicates, and reports pipeline disagreement against them ([`data.table`](https://cran.r-project.org/package=data.table))
 11. Collects all reports into a MultiQC report ([`MultiQC`](http://multiqc.info/))
 
 ![](./docs/images/vcftocounts_metro.svg)
@@ -65,7 +65,7 @@ nextflow run qbic-pipelines/vcftocounts \
 
 The run writes two arms. The unfiltered arm becomes `counts2rds/full/all_samples.null.rds` (plus its variants and info objects), and the filtered arm becomes `counts2rds/filtered/all_samples_filtered.filtered.rds`. The per-caller genotype counts plus the sample metadata ride along, so a population-level analysis can read them directly. The metadata is taken from `--sample_metadata` and `--population_info`, which default to the 1000 Genomes phase 3 sequence index and population table. Both accept a local path or a URL; see the [usage documentation](docs/usage.md#sample-metadata).
 
-The two arms then feed `diversity_plan`, which writes `diversity/all_samples.plan.rds` and its `summary.csv`. See the [output documentation](docs/output.md#diversity-plan).
+The two arms then feed `diversity_plan`, which writes `diversity/all_samples.plan.rds` and its `summary.csv`; `diversity_shard` draws the null replicates and `diversity_report` writes the closest-pipeline rankings, the pair contrasts and their `.RData`. See the [output documentation](docs/output.md#diversity-plan).
 
 > [!WARNING]
 > Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/running/run-pipelines#using-parameter-files).

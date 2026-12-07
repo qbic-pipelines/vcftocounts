@@ -193,6 +193,39 @@ The plan is a port of the `compareDiversity` analysis' own plan step, so a later
 
 Hill numbers are rounded to 14 significant digits, so the plan's md5 is stable across machines whose BLAS differs in the last bits.
 
+### Diversity null replicates
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `diversity/shards/`
+  - `all_samples.shard_<k>.rds`: the Hill numbers of every null draw this shard made, one `data.table` with `component`, `group`, `site1`, `site2` (the last two only for the pairwise components), the Hill columns (`TD_gamma`, `TD_alpha`, `TD_beta`, `local_similarity`, `region_similarity`), `variant_set_id` and `sample_set_id`.
+
+</details>
+
+`--diversity_shard_count` tasks (default 10) split the plan's `--num-variant-sets` replicates into equally sized ranges; a task reads the variant-set count off the plan, so that number stays a single setting. Every shard covers all sample sets of its range, because the plan holds the downsampled patient sets, so the shard count never depends on `--num-sample-sets`. A draw samples variants from the prepared null (independent variants, or contiguous blocks with `--null-blocks`), and with `--fast-q2` it counts the precomputed call-pattern codes instead of the patient-by-variant rows.
+
+Every variant set has its own random-number sub-stream derived from `(seed, variant set)` and draws from the cohort-wide variant list, so draw _v_ picks the same variants in every sample set. The result is therefore identical for any shard count and any `--diversity_shard_count`; changing either only changes how the work is split.
+
+### Diversity report
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `diversity/`
+  - `all_samples_closest_pipelines_<level>.csv`: per group and pipeline, the other pipelines ranked by filtered pairwise beta (rank 1 = closest), with `Filtered_Beta`, `Null_Mean_Beta`, `Difference`, the empirical `P`, the adjusted `P_adj` and a `Versus_Null` label (`closer than null`, `farther than null`, `as expected`).
+  - `all_samples_pair_contrasts_<level>.csv`: paired null contrasts such as beta(A,B) - beta(A,C): `N_Replicates`, `Mean_Diff`, `Lower95`/`Upper95`, `Prop_Positive`, `P` and `P_adj`.
+  - `all_samples_summary.csv`: `Category,Metric,Value` with the run shape, the filtered means per population and superpopulation, and the null variance decomposition.
+  - `all_samples.RData`: `NullHillValues`, `FilteredHillValues`, `AnalysisMetadata`, `alignment_results` and `contrast_results`, for further analysis in R.
+
+</details>
+
+`<level>` is `total`, `by_population`, `by_superpopulation` and, when the plan produced them, `by_population_byvariant` and `by_superpopulation_byvariant`. A level only appears when both the filtered and the null values for it exist.
+
+The tests compare each filtered value with its null draws, matched by sample set: the statistic is the mean over sample sets of the filtered value minus that set's null mean, so a sample set's own level drops out. `--alternative` (a plan setting) decides the direction. `--diversity_correction` picks how the p-values are corrected within a level: `minP` (Westfall-Young single-step minP, from the joint null, so the dependence between pairs sharing a pipeline is kept) or `bonferroni`. The smallest possible two-sided p-value is `2/(variant sets + 1)`, so a level with many tests needs many replicates to reach significance; `--diversity_focal_pipeline` restricts the ranking and the tests to pairs involving your own pipeline, which shrinks the family from k(k-1)/2 to k-1 tests per group.
+
+The variance decomposition needs `--num-sample-sets > 1`; it splits the null's variance into a between-sample-set and a within-sample-set (variant) part.
+
 ### MultiQC
 
 <details markdown="1">

@@ -150,6 +150,23 @@ nf-core pipelines bump-version --nextflow . <min_nf_version>
 
 If you update images or graphics, follow the nf-core [style guidelines](https://nf-co.re/docs/community/brand/workflow-schematics).
 
+The pipeline overview diagram is generated from `docs/images/vcftocounts_metro.mmd` with [nf-metro](https://github.com/seqeralabs/nf-metro), so edit the source and re-render rather than touching the SVG. Render all three checked-in targets, passing the mode explicitly for the PNG pair (the `%%metro output:` directive that would declare them needs nf-metro 3.x, and the pipeline is rendered with 2.1):
+
+```bash
+nf-metro render docs/images/vcftocounts_metro.mmd -o docs/images/vcftocounts_metro.svg
+nf-metro render docs/images/vcftocounts_metro.mmd -o docs/images/vcftocounts_metro_light.png --mode light
+nf-metro render docs/images/vcftocounts_metro.mmd -o docs/images/vcftocounts_metro_dark.png --mode dark
+```
+
+Rendered paths are checked in, so a step that adds, renames or removes a process must be followed by a re-render and the regenerated `vcftocounts_metro.svg`, `vcftocounts_metro_light.png` and `vcftocounts_metro_dark.png` committed with the code change.
+
+The `%%metro process:` directives tie each station to its Nextflow process name, which lets `nf-metro serve` light stations up during a run. After a workflow change, check that mapping against a real run instead of eyeballing it:
+
+```bash
+nextflow run . -profile test -with-dag dag.mmd
+nf-metro check-mapping docs/images/vcftocounts_metro.mmd --dag dag.mmd
+```
+
 ## Pipeline specific contribution guidelines
 
 <!-- TODO nf-core: Add any pipeline specific contribution guidelines here, such as coding styles, procedures, checklists etc. -->

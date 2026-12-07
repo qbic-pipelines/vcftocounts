@@ -96,12 +96,14 @@ workflow VCFTOCOUNTS {
     )
 
     //
-    // Diversity analysis. meta.status picks the arm: full supplies the reference
-    // variants+info, filtered the call table that gets planned against them.
+    // Diversity analysis. counts2rds emits one channel per object, so the subworkflow takes
+    // them as they come and lines them up by meta itself: the unfiltered arm supplies the
+    // null and its variants+info, the filtered arm the call table planned against them.
     DIVERSITY_ANALYSIS(
-        COUNTS2RDS.out.variants
-            .join(COUNTS2RDS.out.info, by: 0)
-            .filter { meta, _variants, _info -> meta.status == 'full' },
+        COUNTS2RDS.out.nulltable,
+        COUNTS2RDS.out.variants,
+        COUNTS2RDS.out.info,
+        COUNTS2RDS.out.q2,
         COUNTS2RDS.out.filtered,
     )
 
