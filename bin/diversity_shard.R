@@ -30,6 +30,27 @@ for (loc in c("C.UTF-8", "C.utf8")) {
 
 suppressPackageStartupMessages(library(data.table))
 
+## Hill numbers are ratios of sums of doubles, so their last bits follow the BLAS and the
+## long-double width: a macOS arm64 build and an x86_64 Linux one differ in the ULP, which
+## made the shard rds and the report hash differently on identical input. Rounding is the
+## only lever, and the precision has to be loose enough to absorb the drift: measured on a
+## real shard with ULP noise injected, 14 digits still changed the report hash at 1 ULP,
+## 11 digits up to 4 ULP, and 10 digits held at every level tried up to 64 ULP.
+## 10 digits costs at most 1e-5 SD (relative 5e-10) while the reported effect (the TD_beta
+## gap between filtered and null mean) is 3.9e-4, so it stays 8e5 times above the error.
+## Keep in sync with round_doubles() and DIGITS in diversity_plan.R and diversity_report.R.
+DIGITS <- 10L
+
+round_doubles <- function(x) {
+  if (is.data.frame(x)) {          # before is.list(): a data.frame is a list too
+    for (j in which(vapply(x, is.double, logical(1)))) x[[j]] <- signif(x[[j]], DIGITS)
+    return(x)
+  }
+  if (is.double(x)) return(signif(x, DIGITS))
+  if (is.list(x)) return(lapply(x, round_doubles))
+  x
+}
+
 HILL_COLS <- c("TD_gamma", "TD_alpha", "TD_beta", "local_similarity", "region_similarity")
 
 ## ===========================================================================
@@ -418,7 +439,9 @@ main <- function() {
 
   ncores <- if (is.null(opt[["num-cores"]])) 1L else as.integer(opt[["num-cores"]])
   res <- run_shard(nd, plan, seq(from, to), q2, ncores)
-  saveRDS(res, opt$out)
+  ## Normalise here, not in the report: the shards are what gets compared between machines,
+  ## and rounding at the end keeps the stored shard and the final table identical.
+  saveRDS(round_doubles(res), opt$out)
   message(sprintf("%d row(s) for variant sets %d-%d -> %s", nrow(res), from, to, opt$out))
   invisible(NULL)
 }

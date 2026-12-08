@@ -647,11 +647,11 @@
                 "all_samples.q2.rds:md5,ccc160590a22c69586f12293636854f9",
                 "all_samples.summary.csv:md5,747c1477ee34e88bb996ccb7346acf8e",
                 "all_samples.variants.rds:md5,496c28a088dd93b73074a0712736d51c",
-                "all_samples.plan.rds:md5,711e8367147f4b3b3d5cbe7254936e44",
+                "all_samples.plan.rds:md5,c32c9b61200bd0025a21ca2698427393",
                 "all_samples.plan.summary.csv:md5,7d1957355f866fa508a0de4c9ed5f64a",
-                "all_samples.rds:md5,4e3626cd158fcacbb4358f5240b2022c",
-                "all_samples_closest_pipelines_by_population.csv:md5,70ebc2bfc58f3cadd520a0ca8ebeb9e5",
-                "all_samples_closest_pipelines_total.csv:md5,c3d061fc6592cc54475203be839c0257",
+                "all_samples.rds:md5,b23ceb1865bd161ec46983cd211c6156",
+                "all_samples_closest_pipelines_by_population.csv:md5,2f5982108190bd6db3b49f14221bec48",
+                "all_samples_closest_pipelines_total.csv:md5,51004b4ddfeb5b4e5557faaaff56ceea",
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
                 "HG00178.csv:md5,2f33891a3a3c7e00a2478af43f543de0",
                 "HG00851.csv:md5,8156872ed3177a930c7d74fbf4592085",
@@ -827,19 +827,19 @@
                 ],
                 [
                     "\"Group\",\"Pipeline\",\"Rank\",\"Neighbour\",\"Filtered_Beta\",\"Null_Mean_Beta\",\"Difference\",\"P\",\"P_adj\",\"Versus_Null\"",
-                    "\"CDX\",\"callerA\",1,\"callerB\",1.2258064516129,1.17909674533391,0.0467097062789863,0.3904,0.3904,\"as expected\"",
-                    "\"CDX\",\"callerB\",1,\"callerA\",1.2258064516129,1.17909674533391,0.0467097062789863,0.3904,0.3904,\"as expected\"",
+                    "\"CDX\",\"callerA\",1,\"callerB\",1.225806452,1.179096745,0.04670970674,0.3904,0.3904,\"as expected\"",
+                    "\"CDX\",\"callerB\",1,\"callerA\",1.225806452,1.179096745,0.04670970674,0.3904,0.3904,\"as expected\"",
                     "\"FIN\",\"callerA\",1,\"callerB\",1,1,0,1,1,\"as expected\"",
                     "\"FIN\",\"callerB\",1,\"callerA\",1,1,0,1,1,\"as expected\""
                 ],
                 [
                     "\"Group\",\"Pipeline\",\"Rank\",\"Neighbour\",\"Filtered_Beta\",\"Null_Mean_Beta\",\"Difference\",\"P\",\"P_adj\",\"Versus_Null\"",
-                    "\"Overall\",\"callerA\",1,\"callerB\",1.0002279675202,1.00061527344491,-0.000387305924710146,0.0001999800019998,0.0001999800019998,\"closer than null\"",
-                    "\"Overall\",\"callerB\",1,\"callerA\",1.0002279675202,1.00061527344491,-0.000387305924710146,0.0001999800019998,0.0001999800019998,\"closer than null\""
+                    "\"Overall\",\"callerA\",1,\"callerB\",1.000227968,1.000615273,-0.0003873054646,0.000199980002,0.000199980002,\"closer than null\"",
+                    "\"Overall\",\"callerB\",1,\"callerA\",1.000227968,1.000615273,-0.0003873054646,0.000199980002,0.000199980002,\"closer than null\""
                 ]
             ]
         ],
-        "timestamp": "2026-12-08T10:53:35.973438",
+        "timestamp": "2026-12-08T15:56:14.903918",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.0"

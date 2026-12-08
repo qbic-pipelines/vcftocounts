@@ -39,6 +39,22 @@ suppressPackageStartupMessages(library(data.table))
 
 HILL_COLS <- c("TD_gamma", "TD_alpha", "TD_beta", "local_similarity", "region_similarity")
 
+## The shards are already normalised by diversity_shard.R, so this only guards the values the
+## report computes itself (means, differences, contrasts). Same rule, same precision: see the
+## measurement in diversity_shard.R for why 10 and not 14.
+## Keep in sync with round_doubles() and DIGITS in diversity_plan.R and diversity_shard.R.
+DIGITS <- 10L
+
+round_doubles <- function(x) {
+  if (is.data.frame(x)) {          # before is.list(): a data.frame is a list too
+    for (j in which(vapply(x, is.double, logical(1)))) x[[j]] <- signif(x[[j]], DIGITS)
+    return(x)
+  }
+  if (is.double(x)) return(signif(x, DIGITS))
+  if (is.list(x)) return(lapply(x, round_doubles))
+  x
+}
+
 ## ===========================================================================
 ## P-values -- R/plotting.R
 ## ===========================================================================
@@ -375,6 +391,12 @@ assemble_null <- function(shards, plan) {
                            miss$sample_set_id[1], " variant set ", miss$variant_set_id[1])
   all$replicate <- (all$sample_set_id - 1L) * st$numVariantSets + all$variant_set_id
   setorder(all, sample_set_id, variant_set_id)
+  ## Normalise the shard values before anything is derived from them. M_homog is 1/TD_beta,
+  ## and dividing an unrounded TD_beta put the result on a different 10-digit grid than the
+  ## TD_beta that gets stored: one replicate of a real run ended up with TD_beta
+  ## 1.000614884 but M_homog 0.99938549379999997 instead of 0.9993854938, which survived
+  ## rounding and kept the rds md5 unstable against drift anywhere upstream.
+  all <- round_doubles(all)
   hill <- list()
   for (comp in unique(all$component)) {
     d <- all[component == comp]
@@ -403,6 +425,12 @@ write_report <- function(plan, NullHillValues, outputfile, focalPipeline = NULL,
     stop("--focal-pipeline '", focalPipeline, "' not found. Pipelines: ", paste(plan$pipelines, collapse = ", "))
   }
   base <- tools::file_path_sans_ext(outputfile)
+
+  ## Normalise before anything is written, so the CSVs and the rds carry the same digits.
+  ## Rounding only at saveRDS() left the tables unrounded and they then disagreed with the
+  ## rds field for field (Filtered_Beta 1.2258064516129 in the CSV, 1.225806452 in the rds).
+  NullHillValues <- round_doubles(NullHillValues)
+  FilteredHillValues <- round_doubles(FilteredHillValues)
 
   variance_decomposition <- NULL
   if (st$numSampleSets > 1) {
@@ -435,7 +463,8 @@ write_report <- function(plan, NullHillValues, outputfile, focalPipeline = NULL,
                       ceiling((if (st$alternative == "two.sided") 40 else 20) * n_tests),
                       if (is.null(focalPipeline)) " (or use --focal-pipeline)" else ""))
     }
-    alignment_results[[level]] <- rank_closest_pipelines(long, focal = focalPipeline)
+    ## Round before the CSV is written, so the table and the rds disagree in no field.
+    alignment_results[[level]] <- round_doubles(rank_closest_pipelines(long, focal = focalPipeline))
     f <- paste0(base, "_closest_pipelines_", level, ".csv")
     write.csv(alignment_results[[level]], f, row.names = FALSE)
     message("  Saved: ", f)
@@ -446,7 +475,8 @@ write_report <- function(plan, NullHillValues, outputfile, focalPipeline = NULL,
   contrast_results <- list()
   for (level in names(levels)) {
     comp <- levels[[level]]
-    contrast_results[[level]] <- pairwise_null_contrasts(as_groups(NullHillValues[[comp]], comp), focal = focalPipeline)
+    contrast_results[[level]] <- round_doubles(pairwise_null_contrasts(as_groups(NullHillValues[[comp]], comp),
+                                                                      focal = focalPipeline))
     if (is.null(contrast_results[[level]])) next
     n_tests <- nrow(contrast_results[[level]]); B <- min(contrast_results[[level]]$N_Replicates)
     if (2 * n_tests / (B + 1) > 0.05) {
@@ -467,9 +497,9 @@ write_report <- function(plan, NullHillValues, outputfile, focalPipeline = NULL,
   ## One saveRDS of a named list instead of save(): readRDS() returns the objects for an
   ## explicit assignment, where load() writes into the caller's environment (silently
   ## overwriting same-named objects) and cannot be used for a subdirectory-free read.
-  saveRDS(list(NullHillValues = NullHillValues, FilteredHillValues = FilteredHillValues,
-               AnalysisMetadata = AnalysisMetadata, alignment_results = alignment_results,
-               contrast_results = contrast_results), file = outputfile)
+  saveRDS(round_doubles(list(NullHillValues = NullHillValues, FilteredHillValues = FilteredHillValues,
+                             AnalysisMetadata = AnalysisMetadata, alignment_results = alignment_results,
+                             contrast_results = contrast_results)), file = outputfile)
   message("Results saved to ", outputfile)
 
   if (!is.null(variance_decomposition))
