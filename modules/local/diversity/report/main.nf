@@ -12,7 +12,7 @@ process DIVERSITY_REPORT {
     tuple val(meta), path(plan), path(shards, stageAs: 'shards/*')
 
     output:
-    tuple val(meta), path("${prefix}.RData"),          emit: results,  optional: true
+    tuple val(meta), path("${prefix}.rds"),            emit: results,  optional: true
     tuple val(meta), path("${prefix}_*.csv"),          emit: tables
     tuple val("${task.process}"), val('diversity_report'), eval("echo 1.0.0"), topic: versions, emit: versions_diversity_report
 
@@ -23,13 +23,13 @@ process DIVERSITY_REPORT {
     diversity_report.R \\
         --plan ${plan} \\
         ${args} \\
-        --out ${prefix}.RData \\
+        --out ${prefix}.rds \\
         shards/*.rds
     """
 
     stub:
     prefix = task.ext.prefix ?: "${meta.id}"
     """
-    touch ${prefix}.RData ${prefix}_summary.csv
+    touch ${prefix}.rds ${prefix}_summary.csv
     """
 }

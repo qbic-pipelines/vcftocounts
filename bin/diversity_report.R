@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 ## diversity_report.R -- combine the plan and its shards into the analysis results:
 ## closest-pipeline rankings, null pair contrasts, variance decomposition, CSVs and the
-## .RData that holds the same objects.
+## .rds that holds the same objects.
 ##
 ## Ported from compareDiversity R/steps.R::{assemble_null, write_report},
 ## R/plotting.R::{stat_and_null, tail_pvalue, minp_adjust, compare_pairwise_to_null,
@@ -9,7 +9,7 @@
 ## report step; plotting is not part of this script.
 ##
 ## Usage:
-##   diversity_report.R --plan set1.plan.rds --out set1.RData set1.shard_1.rds set1.shard_2.rds
+##   diversity_report.R --plan set1.plan.rds --out set1.rds set1.shard_1.rds set1.shard_2.rds
 ##
 ## --plan, --out and at least one shard are required. --focal-pipeline ranks the other
 ## pipelines against that one and restricts the tests to pairs involving it;
@@ -19,7 +19,9 @@
 ##   <base>_closest_pipelines_<level>.csv   per group: rank the neighbours of a pipeline
 ##   <base>_pair_contrasts_<level>.csv      paired null contrasts beta(AB) - beta(BC)
 ##   <base>_summary.csv                     filtered means, variance decomposition
-##   <base>.RData                           the same objects, for further analysis
+##   <base>.rds                             the same objects as one named list, for further
+##                                          analysis in R: readRDS() rather than load(), so
+##                                          nothing lands in the global environment unasked
 ## <level> is total, by_population, by_superpopulation and the _byvariant variants.
 ##
 ## The summary CSV leaves out the run timestamp compareDiversity writes, so a rerun with
@@ -256,7 +258,7 @@ print_variance_summary <- function(variance_decomposition) {
 #' Summary CSV: filtered means per group, the variance decomposition, run shape
 write_summary_file <- function(outputfile, numSampleSets, numVariantSets,
                                variance_decomposition, FilteredHillValues) {
-  base_name <- sub("\\.RData$", "", outputfile)
+  base_name <- sub("\\.(rds|RData)$", "", outputfile)
   csv_file <- paste0(base_name, "_summary.csv")
   row <- function(category, metric, value) data.frame(Category = category, Metric = metric,
                                                      Value = as.character(value), stringsAsFactors = FALSE)
@@ -390,7 +392,7 @@ assemble_null <- function(shards, plan) {
   hill
 }
 
-#' Closest-pipeline rankings, null pair contrasts, variance decomposition, .RData, summary
+#' Closest-pipeline rankings, null pair contrasts, variance decomposition, .rds, summary
 write_report <- function(plan, NullHillValues, outputfile, focalPipeline = NULL, correction = "minP") {
   st <- plan$settings
   correction <- match.arg(correction, c("minP", "bonferroni"))
@@ -462,7 +464,12 @@ write_report <- function(plan, NullHillValues, outputfile, focalPipeline = NULL,
                              totalReplicates = st$numSampleSets * st$numVariantSets, inputs = plan$inputs,
                              null = plan$null_info, variance_decomposition = variance_decomposition))
 
-  save(NullHillValues, FilteredHillValues, AnalysisMetadata, alignment_results, contrast_results, file = outputfile)
+  ## One saveRDS of a named list instead of save(): readRDS() returns the objects for an
+  ## explicit assignment, where load() writes into the caller's environment (silently
+  ## overwriting same-named objects) and cannot be used for a subdirectory-free read.
+  saveRDS(list(NullHillValues = NullHillValues, FilteredHillValues = FilteredHillValues,
+               AnalysisMetadata = AnalysisMetadata, alignment_results = alignment_results,
+               contrast_results = contrast_results), file = outputfile)
   message("Results saved to ", outputfile)
 
   if (!is.null(variance_decomposition))

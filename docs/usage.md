@@ -139,7 +139,7 @@ VCFs ──┬─ unfiltered ── counts2rds --status full     ── null, va
                                                             │
                          diversity_plan ◄───────────────────┘  ── plan.rds
                                 │                                 │
-                 (null, q2) ────┴──► diversity_shard (x count) ───┴──► diversity_report ── CSVs, RData
+                 (null, q2) ────┴──► diversity_shard (x count) ───┴──► diversity_report ── CSVs, rds
 ```
 
 Both arms are produced on every run, so there is no extra option to set to get a plan. The arms are kept apart by directory and by file prefix (`all_samples` against `all_samples_filtered`), never by renaming the per-sample CSVs, because `counts2rds` reads the sample name off the filename.
@@ -150,7 +150,7 @@ A caller excluded with `--counts2rds_exclude_callers` is excluded from the null 
 
 `diversity_shard` draws the null replicates: `--diversity_shard_count` tasks (default 10) split the plan's `--num-variant-sets` into equally sized ranges, and each task covers every sample set of its range. The split is derived from the plan, so the shard count only decides how the work is spread over CPUs; the values are the same for any split.
 
-`diversity_report` combines a plan and all of its shards and writes the closest-pipeline rankings, the null pair contrasts, the variance decomposition and the `.RData`. Two pipeline parameters drive it: `--diversity_correction` (`minP` or `bonferroni`) and `--diversity_focal_pipeline`, your own caller column, which restricts the ranking and the tests to pairs involving it ("which pipeline is most like ours") and shrinks the multiple-testing family accordingly.
+`diversity_report` combines a plan and all of its shards and writes the closest-pipeline rankings, the null pair contrasts, the variance decomposition and the `.rds` with the same objects. Two pipeline parameters drive it: `--diversity_correction` (`minP` or `bonferroni`) and `--diversity_focal_pipeline`, your own caller column, which restricts the ranking and the tests to pairs involving it ("which pipeline is most like ours") and shrinks the multiple-testing family accordingly.
 
 ### Updating the pipeline
 

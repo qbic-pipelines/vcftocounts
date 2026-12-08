@@ -216,7 +216,12 @@ Every variant set has its own random-number sub-stream derived from `(seed, vari
   - `all_samples_closest_pipelines_<level>.csv`: per group and pipeline, the other pipelines ranked by filtered pairwise beta (rank 1 = closest), with `Filtered_Beta`, `Null_Mean_Beta`, `Difference`, the empirical `P`, the adjusted `P_adj` and a `Versus_Null` label (`closer than null`, `farther than null`, `as expected`).
   - `all_samples_pair_contrasts_<level>.csv`: paired null contrasts such as beta(A,B) - beta(A,C): `N_Replicates`, `Mean_Diff`, `Lower95`/`Upper95`, `Prop_Positive`, `P` and `P_adj`.
   - `all_samples_summary.csv`: `Category,Metric,Value` with the run shape, the filtered means per population and superpopulation, and the null variance decomposition.
-  - `all_samples.RData`: `NullHillValues`, `FilteredHillValues`, `AnalysisMetadata`, `alignment_results` and `contrast_results`, for further analysis in R.
+  - `all_samples.rds`: one named list with `NullHillValues`, `FilteredHillValues`, `AnalysisMetadata`, `alignment_results` and `contrast_results`, for further analysis in R. Read it with `readRDS()`, which returns the list instead of writing the objects into your environment:
+
+    ```r
+    res <- readRDS("diversity/all_samples.rds")
+    res$NullHillValues$TotalData
+    ```
 
 </details>
 
