@@ -22,6 +22,14 @@
 ##   --down-sample-by-superpop  --fast-q2  --null-blocks
 ##   -e/--exclude-callers 'A,B'   -s/--include-sex
 
+## saveRDS format v3 records the session charset in the file, so the same plan written
+## under a C locale (US-ASCII) and a UTF-8 one hashes differently. Pin the charset before
+## any string is read or written; a UTF-8 name keeps non-ASCII names intact. Last, keep
+## the original locale if no UTF-8 one exists.
+for (loc in c("C.UTF-8", "C.utf8")) {
+  if (!is.na(suppressWarnings(Sys.setlocale("LC_CTYPE", loc)))) break
+}
+
 suppressPackageStartupMessages(library(data.table))
 
 ## ===========================================================================
