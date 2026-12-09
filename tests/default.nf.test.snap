@@ -630,7 +630,7 @@
                 "annotated.filter.bcftools_stats.txt:md5,4de66fba86e3e74c9c04cce1cc2d5d29",
                 "test.genome.bcftools_stats.txt:md5,726c4f9c665c48c08202a3098fee68e2",
                 "test.genome.filter.bcftools_stats.txt:md5,091ab43bb225798f082af1f55a69eccf",
-                "NA24385_sv.bcftools_stats.txt:md5,355f596b1810827cd753d884fbc819cc",
+                "NA24385_sv.bcftools_stats.txt:md5,e69d70424dd4e2f367457a997eedd677",
                 "NA24385_sv.filter.bcftools_stats.txt:md5,f8437b7549ec0754cf3a2cb3fe977dff",
                 "annotated.bcftools_stats.txt:md5,086e8837c1e6936125889969e8fd13d5",
                 "annotated.filter.bcftools_stats.txt:md5,4de66fba86e3e74c9c04cce1cc2d5d29",
@@ -837,7 +837,7 @@
                 ]
             ]
         ],
-        "timestamp": "2026-12-09T10:04:24.618293",
+        "timestamp": "2026-12-09T10:17:23.592049",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.0"
