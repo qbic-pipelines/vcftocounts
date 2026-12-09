@@ -79,6 +79,28 @@
                     "type": "string",
                     "description": "Comma-separated caller columns to leave out of the null, e.g. `GATK,DeepVariant`.",
                     "help_text": "Column names as they appear in the per-sample count tables, without the sample prefix that vcf2counts adds. Use this to drop a caller that should not take part in the comparison."
+                },
+                "diversity_shard_count": {
+                    "type": "integer",
+                    "default": 10,
+                    "description": "Number of shard tasks the null replicates are split over.",
+                    "help_text": "The plan's `--num-variant-sets` replicates are split into this many ranges, one task each; a task reads the variant-set count off the plan, so that number stays a single setting. More shards spread the work over more CPUs and lower the peak memory of a single task; the result is identical either way, because every variant set carries its own random-number sub-stream.",
+                    "fa_icon": "fas fa-layer-group"
+                },
+                "diversity_correction": {
+                    "type": "string",
+                    "default": "minP",
+                    "enum": ["minP", "bonferroni"],
+                    "description": "Multiple-testing correction of the closest-pipeline tests.",
+                    "help_text": "`minP` is the Westfall-Young single-step minP adjustment, computed from the joint null: every variant set gives a value for every pair and group from the same sampled variants, so the dependence between the tests is kept. `bonferroni` multiplies each p-value by the number of tests. Both are applied within one level (total, population, superpopulation, and the by-variant variants); the null pair contrasts stay Bonferroni.",
+                    "fa_icon": "fas fa-balance-scale"
+                },
+                "diversity_focal_pipeline": {
+                    "type": "string",
+                    "default": "",
+                    "description": "Your own pipeline: rank and test the others against it.",
+                    "help_text": "A caller column name from the count tables, e.g. `sarek_haplotypecaller`. With it the report ranks only pairs that involve this pipeline (\"which pipeline is most like ours\") and the multiple-testing family shrinks from k(k-1)/2 to k-1 tests per group, which matters because the smallest two-sided p-value is 2/(variant sets + 1). Leave empty to analyse all pairs.",
+                    "fa_icon": "fas fa-crosshairs"
                 }
             }
         },

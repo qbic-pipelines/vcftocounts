@@ -1,66 +1,63 @@
 %%metro title: qbic-pipelines/vcftocounts
-%%metro style: default
-%%metro legend: br
-%%metro line_order: definition
-%%metro x_spacing: 84
+%%metro legend: tr
+%%metro caption: MIT License
+%%metro diamond_style: symmetric
+%%metro x_spacing: 96
+%%metro y_spacing: 70
+
+%%metro file: vcf_in | VCF | Called variants
+%%metro file: ref_fasta | FASTA | Reference
+%%metro file: csv_out | CSV | Per-sample counts
+%%metro file: results_out | CSV | Rankings & contrasts
+%%metro file: report_out | HTML | MultiQC
+
+%%metro line: flow | VCF pipeline | #0570b0
+%%metro line: ref | Reference (gVCF only) | #8a8a8a | dashed | inactive
+
+%%metro off_track: vcf_in, ref_fasta, csv_out
+
 %%metro grid: input | 0,0
 %%metro grid: harmonise | 1,0
 %%metro grid: counts | 2,0
 %%metro grid: diversity | 3,0
 %%metro grid: report | 4,0
 
-%%metro file: vcf_in | VCF | Called variants
-%%metro file: ref_fasta | FASTA | Reference
-%%metro file: csv_out | CSV | Per-sample counts
-%%metro file: rds_out | RDS | Null + filtered set
-%%metro file: plan_out | RDS | Diversity plan
-%%metro file: report_out | HTML | MultiQC
-
-%%metro line: flow | VCF pipeline | #0570b0
-%%metro line: ref | Reference (gVCF only) | #8a8a8a | dashed | inactive
-
-%%metro off_track: vcf_in, ref_fasta
-
 %%metro marker: bgziptabix | circle, open
 %%metro marker: genotypegvcfs | circle, open
 %%metro marker: ref_fasta | square, open
-%%metro marker: bf_view | square, open
-%%metro marker: concat | circle, open
-%%metro marker: reheader | square, open
-%%metro marker: merge | circle, open
-%%metro marker: annotate | square, open
-%%metro marker: vcf2counts | circle, closed | #0570b0
-%%metro marker: counts2rds | circle, closed | #0570b0
-%%metro marker: plan | circle, closed | #0570b0
-%%metro marker: multiqc | circle, closed | #0570b0
+%%metro marker: harmonise | square, open
+%%metro marker: vcf2counts | circle, #0570b0
+%%metro marker: counts2rds | circle, #0570b0
+%%metro marker: plan | circle, #0570b0
+%%metro marker: shard | circle, #0570b0
+%%metro marker: report | circle, #0570b0
+%%metro marker: multiqc | circle, #0570b0
 
 %%metro group: no index | bgziptabix | below
-%%metro group: gVCF only | genotypegvcfs | below
-%%metro group: --filter | bf_view | below
-%%metro group: --rename | reheader | below
-%%metro group: --removeIDs | annotate | below
-%%metro group: full + filtered arm | counts2rds | below
+%%metro group: gVCF input only | genotypegvcfs | below
+%%metro group: --filter, --removeIDs | harmonise | below
+%%metro group: full + filtered | counts2rds | below
+%%metro group: x N shards | shard | above
 
 %%metro marker_legend: circle, open | Runs when applicable
 %%metro marker_legend: square, open | Runs when flag is set
-%%metro marker_legend: circle, closed | Runs always
+%%metro marker_legend: circle, #0570b0 | Runs always
 
-%%metro process_scope: QBICPIPELINES_VCFTOCOUNTS
-%%metro process: bgziptabix | VCFTOCOUNTS:HTSLIB_BGZIPTABIX
-%%metro process: genotypegvcfs | VCFTOCOUNTS:GATK4_GENOTYPEGVCFS
-%%metro process: bf_view | VCFTOCOUNTS:BCFTOOLS_VIEW
-%%metro process: concat | VCFTOCOUNTS:BCFTOOLS_CONCAT
-%%metro process: reheader | VCFTOCOUNTS:BCFTOOLS_REHEADER
-%%metro process: merge | VCFTOCOUNTS:BCFTOOLS_MERGE
-%%metro process: annotate | VCFTOCOUNTS:BCFTOOLS_ANNOTATE
-%%metro process: vcf2counts | VCFTOCOUNTS:VCF2COUNTS
-%%metro process: counts2rds | VCFTOCOUNTS:COUNTS2RDS
-%%metro process: plan | VCFTOCOUNTS:DIVERSITY_PLAN
-%%metro process: multiqc | VCFTOCOUNTS:MULTIQC
+%%metro process_scope: QBICPIPELINES_VCFTOCOUNTS:VCFTOCOUNTS
+%%metro process: bgziptabix | HTSLIB_BGZIPTABIX
+%%metro process: genotypegvcfs | GATK4_GENOTYPEGVCFS
+%%metro process: harmonise | BCFTOOLS_(VIEW|CONCAT|REHEADER|MERGE|ANNOTATE)$
+%%metro process: vcf2counts | VCF2COUNTS
+%%metro process: counts2rds | COUNTS2RDS
+%%metro process: plan | DIVERSITY_PLAN
+%%metro process: shard | DIVERSITY_SHARD
+%%metro process: report | DIVERSITY_REPORT
+%%metro process: multiqc | MULTIQC
 
 graph LR
     subgraph input [Input & indexing]
         %%metro number: 1
+        %%metro entry: left | flow, ref
         %%metro exit: right | flow
         vcf_in[ ]
         bgziptabix[Tabix]
@@ -68,7 +65,7 @@ graph LR
         genotypegvcfs[GenotypeGVCFs]
 
         vcf_in -->|flow| bgziptabix
-        bgziptabix -->|flow| genotypegvcfs
+        bgziptabix -->|flow, ref| genotypegvcfs
         ref_fasta -->|ref| genotypegvcfs
     end
 
@@ -76,39 +73,33 @@ graph LR
         %%metro number: 2
         %%metro entry: left | flow
         %%metro exit: right | flow
-        bf_view[bcftools view]
-        concat[bcftools concat]
-        reheader[bcftools reheader]
-        merge[bcftools merge]
-        annotate[bcftools annotate]
-
-        bf_view -->|flow| concat
-        concat -->|flow| reheader
-        reheader -->|flow| merge
-        merge -->|flow| annotate
+        harmonise[bcftools\nfilter, rename,\nmerge callers]
     end
 
-    subgraph counts [Counts & Prepare]
+    subgraph counts [Counts]
         %%metro number: 3
         %%metro entry: left | flow
         %%metro exit: right | flow
         vcf2counts[vcf2counts]
         csv_out[ ]
         counts2rds[counts2rds]
-        rds_out[ ]
 
-        vcf2counts -->|flow| csv_out
         vcf2counts -->|flow| counts2rds
-        counts2rds -->|flow| rds_out
+        vcf2counts -->|flow| csv_out
     end
 
-    subgraph diversity [Diversity plan]
+    subgraph diversity [Diversity analysis]
         %%metro number: 4
         %%metro entry: left | flow
+        %%metro exit: right | flow
         plan[diversity_plan]
-        plan_out[ ]
+        shard[diversity_shard]
+        report[diversity_report]
+        results_out[ ]
 
-        plan -->|flow| plan_out
+        plan -->|flow| shard
+        shard -->|flow| report
+        report -->|flow| results_out
     end
 
     subgraph report [Report]
@@ -121,7 +112,7 @@ graph LR
     end
 
     %% Inter-section edges
-    genotypegvcfs -->|flow| bf_view
-    annotate -->|flow| vcf2counts
+    genotypegvcfs -->|flow| harmonise
+    harmonise -->|flow| vcf2counts
     counts2rds -->|flow| plan
-    plan -->|flow| multiqc
+    report -->|flow| multiqc

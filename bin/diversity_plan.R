@@ -253,13 +253,16 @@ args <- function() {
   out
 }
 
-#' Round every double to 14 significant digits.
-#' Hill numbers are ratios of sums, so their last bits depend on the BLAS and
-#' build and differ between machines. Signif(., 15) does not help: measured on a
-#' real plan, 10 of 34 values sit within 1 ULP of a 15-digit rounding boundary
-#' and flip. At 14 digits 2000 random +-4 ULP perturbations changed nothing.
-DIGITS <- 14L
+#' Round every double to 10 significant digits. The plan carries the filtered Hill values,
+#' which are ratios of sums of doubles, so their last bits depend on the BLAS and the build
+#' and differ between machines -- and the plan rds IS byte-asserted by nf-test. 14 digits
+#' was not enough (10 of 34 values sat within 1 ULP of a boundary and flipped); 10 digits
+#' costs at most 1e-5 SD against effects that are 8e5 times larger.
+DIGITS <- 10L
 
+## The same helper is used by diversity_shard.R and diversity_report.R, so the value that
+## reaches the shard, the plan and the final table is already normalised and the report
+## does not re-round an already rounded number.
 round_doubles <- function(x) {
   if (is.data.frame(x)) {          # before is.list(): a data.frame is a list too
     for (j in which(vapply(x, is.double, logical(1)))) x[[j]] <- signif(x[[j]], DIGITS)

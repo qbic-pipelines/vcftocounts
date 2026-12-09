@@ -1,7 +1,7 @@
 {
     "-profile test - stub": {
         "content": [
-            98,
+            109,
             {
                 "AFTER_FILTER_STATS": {
                     "bcftools": 1.25
@@ -32,6 +32,12 @@
                 },
                 "DIVERSITY_PLAN": {
                     "diversity_plan": "1.0.0"
+                },
+                "DIVERSITY_REPORT": {
+                    "diversity_report": "1.0.0"
+                },
+                "DIVERSITY_SHARD": {
+                    "diversity_shard": "1.0.0"
                 },
                 "GATK4_GENOTYPEGVCFS": {
                     "gatk4": "4.7.0.0"
@@ -192,6 +198,19 @@
                 "diversity",
                 "diversity/all_samples.plan.rds",
                 "diversity/all_samples.plan.summary.csv",
+                "diversity/all_samples.rds",
+                "diversity/all_samples_summary.csv",
+                "diversity/shards",
+                "diversity/shards/all_samples.shard_1.rds",
+                "diversity/shards/all_samples.shard_10.rds",
+                "diversity/shards/all_samples.shard_2.rds",
+                "diversity/shards/all_samples.shard_3.rds",
+                "diversity/shards/all_samples.shard_4.rds",
+                "diversity/shards/all_samples.shard_5.rds",
+                "diversity/shards/all_samples.shard_6.rds",
+                "diversity/shards/all_samples.shard_7.rds",
+                "diversity/shards/all_samples.shard_8.rds",
+                "diversity/shards/all_samples.shard_9.rds",
                 "gvcftovcf",
                 "gvcftovcf/callerA",
                 "gvcftovcf/callerA/test.genome.normal.vcf.gz",
@@ -267,6 +286,7 @@
                 "all_samples.variants.rds:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "all_samples.plan.rds:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "all_samples.plan.summary.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
+                "all_samples_summary.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
                 ".stub:md5,d41d8cd98f00b204e9800998ecf8427e",
                 ".stub:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "HG00178.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
@@ -330,7 +350,7 @@
                 "test2.genome.indexed.vcf.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
             ]
         ],
-        "timestamp": "2026-11-30T12:53:33.66278",
+        "timestamp": "2026-12-08T17:21:22.229798",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.0"
@@ -338,7 +358,7 @@
     },
     "-profile test": {
         "content": [
-            98,
+            109,
             {
                 "AFTER_FILTER_STATS": {
                     "bcftools": 1.25
@@ -369,6 +389,12 @@
                 },
                 "DIVERSITY_PLAN": {
                     "diversity_plan": "1.0.0"
+                },
+                "DIVERSITY_REPORT": {
+                    "diversity_report": "1.0.0"
+                },
+                "DIVERSITY_SHARD": {
+                    "diversity_shard": "1.0.0"
                 },
                 "GATK4_GENOTYPEGVCFS": {
                     "gatk4": "4.7.0.0"
@@ -529,6 +555,20 @@
                 "diversity",
                 "diversity/all_samples.plan.rds",
                 "diversity/all_samples.plan.summary.csv",
+                "diversity/all_samples.rds",
+                "diversity/all_samples_closest_pipelines_by_population.csv",
+                "diversity/all_samples_closest_pipelines_total.csv",
+                "diversity/shards",
+                "diversity/shards/all_samples.shard_1.rds",
+                "diversity/shards/all_samples.shard_10.rds",
+                "diversity/shards/all_samples.shard_2.rds",
+                "diversity/shards/all_samples.shard_3.rds",
+                "diversity/shards/all_samples.shard_4.rds",
+                "diversity/shards/all_samples.shard_5.rds",
+                "diversity/shards/all_samples.shard_6.rds",
+                "diversity/shards/all_samples.shard_7.rds",
+                "diversity/shards/all_samples.shard_8.rds",
+                "diversity/shards/all_samples.shard_9.rds",
                 "gvcftovcf",
                 "gvcftovcf/callerA",
                 "gvcftovcf/callerA/test.genome.normal.vcf.gz",
@@ -606,8 +646,10 @@
                 "all_samples.q2.rds:md5,69e431263633ad8d913d4951161d3abd",
                 "all_samples.summary.csv:md5,747c1477ee34e88bb996ccb7346acf8e",
                 "all_samples.variants.rds:md5,46ac941994762a8078b1c2d46de59ed8",
-                "all_samples.plan.rds:md5,161f62a30fd2fdffe66fe41f2bbfb70a",
+                "all_samples.plan.rds:md5,51f7c059e4c7a7d4f5150f2a619e6cf0",
                 "all_samples.plan.summary.csv:md5,7d1957355f866fa508a0de4c9ed5f64a",
+                "all_samples_closest_pipelines_by_population.csv:md5,2f5982108190bd6db3b49f14221bec48",
+                "all_samples_closest_pipelines_total.csv:md5,51004b4ddfeb5b4e5557faaaff56ceea",
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
                 "HG00178.csv:md5,2f33891a3a3c7e00a2478af43f543de0",
                 "HG00851.csv:md5,8156872ed3177a930c7d74fbf4592085",
@@ -780,10 +822,22 @@
                     "local_similarity,0.999544168874357",
                     "region_similarity,0.999772032479833",
                     "sample_set_id,1"
+                ],
+                [
+                    "\"Group\",\"Pipeline\",\"Rank\",\"Neighbour\",\"Filtered_Beta\",\"Null_Mean_Beta\",\"Difference\",\"P\",\"P_adj\",\"Versus_Null\"",
+                    "\"CDX\",\"callerA\",1,\"callerB\",1.225806452,1.179096745,0.04670970674,0.3904,0.3904,\"as expected\"",
+                    "\"CDX\",\"callerB\",1,\"callerA\",1.225806452,1.179096745,0.04670970674,0.3904,0.3904,\"as expected\"",
+                    "\"FIN\",\"callerA\",1,\"callerB\",1,1,0,1,1,\"as expected\"",
+                    "\"FIN\",\"callerB\",1,\"callerA\",1,1,0,1,1,\"as expected\""
+                ],
+                [
+                    "\"Group\",\"Pipeline\",\"Rank\",\"Neighbour\",\"Filtered_Beta\",\"Null_Mean_Beta\",\"Difference\",\"P\",\"P_adj\",\"Versus_Null\"",
+                    "\"Overall\",\"callerA\",1,\"callerB\",1.000227968,1.000615273,-0.0003873054646,0.000199980002,0.000199980002,\"closer than null\"",
+                    "\"Overall\",\"callerB\",1,\"callerA\",1.000227968,1.000615273,-0.0003873054646,0.000199980002,0.000199980002,\"closer than null\""
                 ]
             ]
         ],
-        "timestamp": "2026-12-03T14:20:16.98603",
+        "timestamp": "2026-12-09T10:17:23.592049",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.0"

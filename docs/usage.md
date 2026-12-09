@@ -129,15 +129,17 @@ The file is collapsed to one row per sample first, so many FASTQ rows per sample
 
 `--counts2rds_exclude_callers` keeps comma-separated caller columns out of the null, for example `--counts2rds_exclude_callers 'GATK,DeepVariant'`. Names as they appear in the count tables, without the sample prefix.
 
-### Diversity plan
+### Diversity analysis
 
-`--filter` runs twice, once on the VCFs and once not, and the two arms diverge in `counts2rds`. `meta.status` is the key: the unfiltered arm prepares the null, the filtered arm only writes its tidied call table. Both are then planned:
+`--filter` runs twice, once on the VCFs and once not, and the two arms diverge in `counts2rds`. `meta.status` is the key: the unfiltered arm prepares the null, the filtered arm only writes its tidied call table. The three analysis steps then follow:
 
 ```
 VCFs ──┬─ unfiltered ── counts2rds --status full     ── null, variants, info, q2
        └─ --filter ─── counts2rds --status filtered  ── filtered.rds
                                                             │
-                                    diversity_plan ◄────────┘  ── plan.rds
+                         diversity_plan ◄───────────────────┘  ── plan.rds
+                                │                                 │
+                 (null, q2) ────┴──► diversity_shard (x count) ───┴──► diversity_report ── CSVs, rds
 ```
 
 Both arms are produced on every run, so there is no extra option to set to get a plan. The arms are kept apart by directory and by file prefix (`all_samples` against `all_samples_filtered`), never by renaming the per-sample CSVs, because `counts2rds` reads the sample name off the filename.
@@ -145,6 +147,10 @@ Both arms are produced on every run, so there is no extra option to set to get a
 `diversity_plan` takes no pipeline parameter of its own. Its settings (`--q`, `--num-variant-sets`, `--fast-q2`, `--evaluate-population`, and the rest) default to the values the `compareDiversity` analysis uses and can be overridden per run via a config with `ext.args`, as described in the [output documentation](output.md#diversity-plan).
 
 A caller excluded with `--counts2rds_exclude_callers` is excluded from the null but not from the filtered table. Add the same names to `diversity_plan`'s `-e/--exclude-callers` to keep the two arms on the same set of pipelines.
+
+`diversity_shard` draws the null replicates: `--diversity_shard_count` tasks (default 10) split the plan's `--num-variant-sets` into equally sized ranges, and each task covers every sample set of its range. The split is derived from the plan, so the shard count only decides how the work is spread over CPUs; the values are the same for any split.
+
+`diversity_report` combines a plan and all of its shards and writes the closest-pipeline rankings, the null pair contrasts, the variance decomposition and the `.rds` with the same objects. Two pipeline parameters drive it: `--diversity_correction` (`minP` or `bonferroni`) and `--diversity_focal_pipeline`, your own caller column, which restricts the ranking and the tests to pairs involving it ("which pipeline is most like ours") and shrinks the multiple-testing family accordingly.
 
 ### Updating the pipeline
 
