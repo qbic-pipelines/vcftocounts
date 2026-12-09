@@ -20,14 +20,6 @@
 ## --num-cores splits the range over forked workers; each variant set carries its own seed,
 ## so the result does not depend on it.
 
-## saveRDS format v3 records the session charset in the file, so the same values written
-## under a C locale (US-ASCII) and a UTF-8 one differ in nearly every byte and hash
-## differently. Pin the charset before any string is read or written; a UTF-8 name keeps
-## non-ASCII sample names intact. Last, keep the original locale if no UTF-8 one exists.
-for (loc in c("C.UTF-8", "C.utf8")) {
-  if (!is.na(suppressWarnings(Sys.setlocale("LC_CTYPE", loc)))) break
-}
-
 suppressPackageStartupMessages(library(data.table))
 
 HILL_COLS <- c("TD_gamma", "TD_alpha", "TD_beta", "local_similarity", "region_similarity")
