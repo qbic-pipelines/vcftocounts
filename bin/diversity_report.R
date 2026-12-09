@@ -494,12 +494,17 @@ write_report <- function(plan, NullHillValues, outputfile, focalPipeline = NULL,
                              totalReplicates = st$numSampleSets * st$numVariantSets, inputs = plan$inputs,
                              null = plan$null_info, variance_decomposition = variance_decomposition))
 
+  ## The rds is the one output whose bytes are not asserted (tests/.nftignore): it is a table
+  ## of ~440k doubles, so a couple of ULP of BLAS or long-double drift flips an md5 digit
+  ## whenever a value sits on a rounding boundary, and no precision that keeps the science
+  ## fixes that. Its content is covered by the closest_pipelines and summary CSVs, which are
+  ## still md5-compared and are written from the normalised tables above.
   ## One saveRDS of a named list instead of save(): readRDS() returns the objects for an
   ## explicit assignment, where load() writes into the caller's environment (silently
   ## overwriting same-named objects) and cannot be used for a subdirectory-free read.
-  saveRDS(round_doubles(list(NullHillValues = NullHillValues, FilteredHillValues = FilteredHillValues,
-                             AnalysisMetadata = AnalysisMetadata, alignment_results = alignment_results,
-                             contrast_results = contrast_results)), file = outputfile)
+  saveRDS(list(NullHillValues = NullHillValues, FilteredHillValues = FilteredHillValues,
+               AnalysisMetadata = AnalysisMetadata, alignment_results = alignment_results,
+               contrast_results = contrast_results), file = outputfile)
   message("Results saved to ", outputfile)
 
   if (!is.null(variance_decomposition))

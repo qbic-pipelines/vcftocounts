@@ -22,3 +22,4 @@ multiqc/multiqc_report.html
 **/toindex_concat_merge.csv
 pipeline_info/vcftocounts_software_mqc_versions.yml
 **/*.shard_*.rds
+**/all_samples.rds

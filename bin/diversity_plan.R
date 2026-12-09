@@ -261,12 +261,11 @@ args <- function() {
   out
 }
 
-#' Round every double to 10 significant digits, the same precision diversity_shard.R and
-#' diversity_report.R use. Hill numbers are ratios of sums, so their last bits depend on
-#' the BLAS and the build and differ between machines. 14 digits was not enough: injected
-#' ULP drift still changed the result at 1 ULP there, while 10 digits held up to 64 ULP and
-#' costs at most 1e-5 SD against effects that are 8e5 times larger. See the measurement in
-#' diversity_shard.R.
+#' Round every double to 10 significant digits. The plan carries the filtered Hill values,
+#' which are ratios of sums of doubles, so their last bits depend on the BLAS and the build
+#' and differ between machines -- and the plan rds IS byte-asserted by nf-test. 14 digits
+#' was not enough (10 of 34 values sat within 1 ULP of a boundary and flipped); 10 digits
+#' costs at most 1e-5 SD against effects that are 8e5 times larger.
 DIGITS <- 10L
 
 ## The same helper is used by diversity_shard.R and diversity_report.R, so the value that

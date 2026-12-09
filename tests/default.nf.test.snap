@@ -286,7 +286,6 @@
                 "all_samples.variants.rds:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "all_samples.plan.rds:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "all_samples.plan.summary.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
-                "all_samples.rds:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "all_samples_summary.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
                 ".stub:md5,d41d8cd98f00b204e9800998ecf8427e",
                 ".stub:md5,d41d8cd98f00b204e9800998ecf8427e",
@@ -351,7 +350,7 @@
                 "test2.genome.indexed.vcf.gz:md5,68b329da9893e34099c7d8ad5cb9c940"
             ]
         ],
-        "timestamp": "2026-12-08T10:47:51.16312",
+        "timestamp": "2026-12-08T17:21:22.229798",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.0"
@@ -649,7 +648,6 @@
                 "all_samples.variants.rds:md5,496c28a088dd93b73074a0712736d51c",
                 "all_samples.plan.rds:md5,c32c9b61200bd0025a21ca2698427393",
                 "all_samples.plan.summary.csv:md5,7d1957355f866fa508a0de4c9ed5f64a",
-                "all_samples.rds:md5,b23ceb1865bd161ec46983cd211c6156",
                 "all_samples_closest_pipelines_by_population.csv:md5,2f5982108190bd6db3b49f14221bec48",
                 "all_samples_closest_pipelines_total.csv:md5,51004b4ddfeb5b4e5557faaaff56ceea",
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
@@ -839,7 +837,7 @@
                 ]
             ]
         ],
-        "timestamp": "2026-12-08T15:56:14.903918",
+        "timestamp": "2026-12-09T09:38:06.815784",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.0"
